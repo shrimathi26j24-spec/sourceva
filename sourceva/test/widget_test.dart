@@ -156,6 +156,12 @@ void main() {
     await tester.tap(find.text('1. Check the website domain'));
     await tester.pumpAndSettle();
     expect(find.text('1 / 7 checked'), findsOneWidget);
+    expect(
+      find.text(
+        'Partial self-check — keep reviewing the remaining signals before trusting or sharing.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Global Search filters topics, definitions, and shows empty state',

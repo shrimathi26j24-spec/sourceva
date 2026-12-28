@@ -18,6 +18,19 @@ class SourceVerificationGuideScreen extends StatelessWidget {
 
   final ProgressController progress;
 
+  String _evaluationMessage(int checked, int total) {
+    if (checked == 0) {
+      return 'Tick each signal below as you review a source manually.';
+    }
+    if (checked < 5) {
+      return 'Partial self-check — keep reviewing the remaining signals before trusting or sharing.';
+    }
+    if (checked < total) {
+      return 'Almost complete — finish the last checks and confirm with an official portal if unsure.';
+    }
+    return 'All 7 self-checks completed. Reminder: this reflects your manual review, not automatic website verification.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<VerificationStep> steps = ReferenceData.verificationChecklist;
@@ -132,6 +145,21 @@ class SourceVerificationGuideScreen extends StatelessWidget {
                                     valueColor: AlwaysStoppedAnimation<Color>(
                                       colorScheme.primary,
                                     ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _evaluationMessage(
+                                    checkedCount,
+                                    steps.length,
+                                  ),
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: checkedCount == steps.length
+                                        ? colorScheme.primary
+                                        : colorScheme.onSurfaceVariant,
+                                    fontWeight: checkedCount == steps.length
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                   ),
                                 ),
                               ],
