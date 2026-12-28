@@ -9,8 +9,22 @@ void main() {
   runApp(const SourcevaApp());
 }
 
-class SourcevaApp extends StatelessWidget {
+class SourcevaApp extends StatefulWidget {
   const SourcevaApp({super.key});
+
+  @override
+  State<SourcevaApp> createState() => _SourcevaAppState();
+}
+
+class _SourcevaAppState extends State<SourcevaApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +33,13 @@ class SourcevaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      themeMode: _themeMode,
+      themeAnimationDuration: AppTheme.animationMedium,
+      themeAnimationCurve: Curves.easeInOutCubic,
+      home: HomeScreen(
+        isDarkMode: _themeMode == ThemeMode.dark,
+        onToggleTheme: _toggleTheme,
+      ),
     );
   }
 }
