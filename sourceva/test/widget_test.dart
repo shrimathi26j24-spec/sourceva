@@ -225,4 +225,32 @@ void main() {
     expect(find.text('Retake Quiz'), findsOneWidget);
     expect(find.text('Return to Home'), findsOneWidget);
   });
+
+  testWidgets('Government Info Guide displays all 7 sections and official links',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      SourcevaApp(checkOnboardingCompleted: () async => true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('References'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Government Information Guide'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Government Departments'), findsOneWidget);
+    expect(find.text('Government Portals'), findsOneWidget);
+    expect(find.text('Public Service Information'), findsOneWidget);
+    expect(find.text('Application Procedures'), findsOneWidget);
+    expect(find.text('Eligibility Requirements'), findsOneWidget);
+    expect(find.text('Required Documents'), findsOneWidget);
+    expect(find.text('Application Status Information'), findsOneWidget);
+    expect(find.text('Verified Official Reference Links'), findsOneWidget);
+    expect(find.text('National Portal of India'), findsOneWidget);
+  });
 }
