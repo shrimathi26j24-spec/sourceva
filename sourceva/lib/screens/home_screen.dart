@@ -325,11 +325,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       delay: const Duration(milliseconds: 190),
                       child: Row(
                         children: [
-                          Text(
-                            'Learning Categories',
-                            style: textTheme.titleLarge,
+                          Expanded(
+                            child: Text(
+                              'Learning Categories',
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleLarge,
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           TextButton(
                             onPressed: () => widget.onNavigateToTab?.call(1),
                             child: const Text('View all'),
@@ -360,11 +363,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       delay: const Duration(milliseconds: 250),
                       child: Row(
                         children: [
-                          Text(
-                            'Featured Topics',
-                            style: textTheme.titleLarge,
+                          Expanded(
+                            child: Text(
+                              'Featured Topics',
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleLarge,
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(
                             '${featured.length} highlighted',
                             style: textTheme.labelMedium,
@@ -445,8 +451,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       delay: const Duration(milliseconds: 310),
                       child: Row(
                         children: [
-                          Text('Daily Learning Tip', style: textTheme.titleLarge),
-                          const Spacer(),
+                          Expanded(
+                            child: Text(
+                              'Daily Learning Tip',
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleLarge,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Icon(
                             Icons.auto_awesome_rounded,
                             size: 18,

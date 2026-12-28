@@ -59,35 +59,40 @@ class LearningProgressCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightGreen.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.trending_up_rounded,
-                            size: 14,
-                            color: AppColors.lightGreen,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Learning Progress',
-                            style: textTheme.labelMedium?.copyWith(
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.lightGreen.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.trending_up_rounded,
+                              size: 14,
                               color: AppColors.lightGreen,
-                              fontWeight: FontWeight.w600,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Learning Progress',
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: AppColors.lightGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 10),
                     Text(
                       '$percent%',
                       style: textTheme.headlineSmall?.copyWith(
@@ -126,37 +131,49 @@ class LearningProgressCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _MiniMetric(
-                      icon: Icons.check_circle_outline_rounded,
-                      label: '$completedCount done',
-                    ),
-                    const SizedBox(width: 14),
-                    _MiniMetric(
-                      icon: Icons.menu_book_rounded,
-                      label: '${(totalCount - completedCount).clamp(0, totalCount)} left',
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: onContinueTap,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.deepGreen,
-                        backgroundColor: AppColors.lightGreen,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
+                        children: [
+                          _MiniMetric(
+                            icon: Icons.check_circle_outline_rounded,
+                            label: '$completedCount done',
+                          ),
+                          _MiniMetric(
+                            icon: Icons.menu_book_rounded,
+                            label:
+                                '${(totalCount - completedCount).clamp(0, totalCount)} left',
+                          ),
+                        ],
+                      ),
+                      TextButton.icon(
+                        onPressed: onContinueTap,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.deepGreen,
+                          backgroundColor: AppColors.lightGreen,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: Text(
+                          completedCount == totalCount ? 'Review' : 'Continue',
                         ),
                       ),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                      label: Text(
-                        completedCount == totalCount ? 'Review' : 'Continue',
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
