@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/reference_data.dart';
+import '../models/learning_topic.dart';
+import '../services/link_launcher_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
@@ -18,6 +21,8 @@ class PublicInfoGuideScreen extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
+            final bool stackComparison = constraints.maxWidth < 520;
+
             return SingleChildScrollView(
               padding: Responsive.pagePadding(constraints.maxWidth),
               child: ResponsiveContainer(
@@ -72,69 +77,55 @@ class PublicInfoGuideScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Card(
-                            color: colorScheme.primaryContainer,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.verified_rounded,
-                                    color: colorScheme.onPrimaryContainer,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Official Sources',
-                                    style: textTheme.titleMedium?.copyWith(
-                                      color: colorScheme.onPrimaryContainer,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
+                    if (stackComparison) ...[
+                      _ComparisonCard(
+                        icon: Icons.verified_rounded,
+                        title: 'Official Sources',
+                        body:
+                            'Published directly by the responsible government agency or public body with accountable contact info and dates.',
+                        backgroundColor: colorScheme.primaryContainer,
+                        foregroundColor: colorScheme.onPrimaryContainer,
+                      ),
+                      const SizedBox(height: 12),
+                      _ComparisonCard(
+                        icon: Icons.info_outline_rounded,
+                        title: 'Unofficial Sources',
+                        body:
+                            'Blogs, videos, or social posts that interpret or summarize news. Helpful for overview, but always verify against the official source.',
+                        backgroundColor: colorScheme.surface,
+                        foregroundColor: colorScheme.onSurface,
+                        iconColor: colorScheme.primary,
+                      ),
+                    ] else
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _ComparisonCard(
+                                icon: Icons.verified_rounded,
+                                title: 'Official Sources',
+                                body:
                                     'Published directly by the responsible government agency or public body with accountable contact info and dates.',
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onPrimaryContainer,
-                                    ),
-                                  ),
-                                ],
+                                backgroundColor: colorScheme.primaryContainer,
+                                foregroundColor: colorScheme.onPrimaryContainer,
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.info_outline_rounded,
-                                    color: colorScheme.primary,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Unofficial Sources',
-                                    style: textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ComparisonCard(
+                                icon: Icons.info_outline_rounded,
+                                title: 'Unofficial Sources',
+                                body:
                                     'Blogs, videos, or social posts that interpret or summarize news. Helpful for overview, but always verify against the official source.',
-                                    style: textTheme.bodyMedium,
-                                  ),
-                                ],
+                                backgroundColor: colorScheme.surface,
+                                foregroundColor: colorScheme.onSurface,
+                                iconColor: colorScheme.primary,
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
                     const SizedBox(height: 14),
                     const _GuideCard(
                       icon: Icons.language_rounded,
@@ -165,24 +156,96 @@ class PublicInfoGuideScreen extends StatelessWidget {
                         'Prevents spreading rumors or outdated rules to family and friends.',
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    const _GuideCard(
-                      icon: Icons.menu_book_rounded,
-                      title: 'Examples of Public Information Sources',
-                      points: [
-                        'National Portal of India (www.india.gov.in)',
-                        'Open Government Data Platform India (data.gov.in)',
-                        'Press Information Bureau (pib.gov.in)',
-                        'Official US Government Guide (www.usa.gov)',
-                        'Official UK Government Portal (www.gov.uk)',
-                      ],
-                    ),
                     const SizedBox(height: 20),
+                    Text(
+                      'Examples of Public Information Sources',
+                      style: textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 10),
+                    for (final OfficialLink link in ReferenceData.officialLinks)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(
+                                Icons.open_in_new_rounded,
+                                size: 20,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                            title: Text(link.name, style: textTheme.titleSmall),
+                            subtitle: Text(
+                              '${link.organization}\n${link.url}',
+                              style: textTheme.bodyMedium,
+                            ),
+                            isThreeLine: true,
+                            onTap: () => LinkLauncherService.openOfficialUrl(
+                              context,
+                              link.url,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _ComparisonCard extends StatelessWidget {
+  const _ComparisonCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      color: backgroundColor,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: iconColor ?? foregroundColor),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: textTheme.titleMedium?.copyWith(color: foregroundColor),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              body,
+              style: textTheme.bodyMedium?.copyWith(color: foregroundColor),
+            ),
+          ],
         ),
       ),
     );
