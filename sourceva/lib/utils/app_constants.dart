@@ -6,5 +6,6 @@ class AppConstants {
   static const String appTagline = 'Find. Verify. Understand.';
   static const String packageName = 'com.sourceva.app';
   static const String databaseName = 'sourceva.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
+  static const String defaultUserName = 'Sourceva Learner';
 }

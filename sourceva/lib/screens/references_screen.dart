@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/content_data.dart';
-import '../models/content_models.dart';
+import '../data/reference_data.dart';
+import '../models/learning_topic.dart';
+import '../services/link_launcher_service.dart';
 import '../services/progress_controller.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
 import '../widgets/dashboard_search_bar.dart';
+import 'government_info_screen.dart';
+import 'public_info_guide_screen.dart';
+import 'source_verification_guide_screen.dart';
 
-/// Offline reference hub with verification checklists and bookmarking.
+/// Reference Materials tab containing guides, definitions, terminology,
+/// interactive verification checklist shortcut, verified official links, and FAQs.
 class ReferencesScreen extends StatefulWidget {
   const ReferencesScreen({
     super.key,
@@ -22,9 +27,7 @@ class ReferencesScreen extends StatefulWidget {
 
 class _ReferencesScreenState extends State<ReferencesScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  String _searchQuery = '';
-  bool _savedOnly = false;
+  String _query = '';
 
   @override
   void dispose() {
@@ -32,142 +35,257 @@ class _ReferencesScreenState extends State<ReferencesScreen> {
     super.dispose();
   }
 
-  List<ReferenceGuide> get _filteredGuides {
-    final String query = _searchQuery.trim().toLowerCase();
-    return ContentData.referenceGuides.where((ReferenceGuide guide) {
-      if (_savedOnly && !widget.progress.isReferenceBookmarked(guide.id)) {
-        return false;
-      }
-      if (query.isEmpty) {
-        return true;
-      }
-      return guide.title.toLowerCase().contains(query) ||
-          guide.summary.toLowerCase().contains(query) ||
-          guide.category.toLowerCase().contains(query);
-    }).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final String q = _query.trim().toLowerCase();
 
-    return ListenableBuilder(
-      listenable: widget.progress,
-      builder: (BuildContext context, _) {
-        final List<ReferenceGuide> guides = _filteredGuides;
-        final int savedCount = widget.progress.bookmarkedReferenceIds.length;
+    final List<DefinitionItem> definitions = ReferenceData.definitions
+        .where(
+          (DefinitionItem d) =>
+              q.isEmpty ||
+              d.term.toLowerCase().contains(q) ||
+              d.definition.toLowerCase().contains(q) ||
+              d.category.toLowerCase().contains(q),
+        )
+        .toList();
 
-        return SafeArea(
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              return SingleChildScrollView(
-                padding: Responsive.pagePadding(constraints.maxWidth),
-                child: ResponsiveContainer(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('References', style: textTheme.headlineMedium),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Quick checklists, rubrics, and source guides available offline.',
-                        style: textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+    final List<OfficialLink> links = ReferenceData.officialLinks
+        .where(
+          (OfficialLink l) =>
+              q.isEmpty ||
+              l.name.toLowerCase().contains(q) ||
+              l.organization.toLowerCase().contains(q) ||
+              l.region.toLowerCase().contains(q),
+        )
+        .toList();
+
+    final List<FaqItem> faqs = ReferenceData.faqs
+        .where(
+          (FaqItem f) =>
+              q.isEmpty ||
+              f.question.toLowerCase().contains(q) ||
+              f.answer.toLowerCase().contains(q),
+        )
+        .toList();
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          return SingleChildScrollView(
+            padding: Responsive.pagePadding(constraints.maxWidth),
+            child: ResponsiveContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('References', style: textTheme.headlineMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Definitions, verification checklist, verified official links, and FAQs.',
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DashboardSearchBar(
+                    controller: _searchController,
+                    query: _query,
+                    onChanged: (String value) => setState(() => _query = value),
+                    onClear: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Dedicated guides
+                  Text('Dedicated Guides', style: textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  _GuideLinkTile(
+                    icon: Icons.public_rounded,
+                    title: 'Public Information Source Guide',
+                    subtitle: 'Types, official vs. unofficial, and examples',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PublicInfoGuideScreen(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _GuideLinkTile(
+                    icon: Icons.fact_check_rounded,
+                    title: 'Source Verification Checklist',
+                    subtitle: 'Interactive 7-step educational guide',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SourceVerificationGuideScreen(
+                          progress: widget.progress,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      DashboardSearchBar(
-                        controller: _searchController,
-                        query: _searchQuery,
-                        onChanged: (String value) {
-                          setState(() => _searchQuery = value);
-                        },
-                        onClear: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _GuideLinkTile(
+                    icon: Icons.account_balance_rounded,
+                    title: 'Government Information Guide',
+                    subtitle: 'Departments, procedures, eligibility, and tracking',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const GovernmentInfoScreen(),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          FilterChip(
-                            label: const Text('All Guides'),
-                            selected: !_savedOnly,
-                            onSelected: (_) {
-                              setState(() => _savedOnly = false);
-                            },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Verified Official Links
+                  Text('Official Government Links', style: textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  if (links.isEmpty)
+                    Text('No official links match "$_query".',
+                        style: textTheme.bodyMedium)
+                  else
+                    for (final OfficialLink link in links)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.open_in_new_rounded,
+                                color: colorScheme.onPrimaryContainer,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(link.name, style: textTheme.titleSmall),
+                            subtitle: Text(
+                              '${link.organization} · ${link.region}\n${link.url}',
+                              style: textTheme.bodyMedium,
+                            ),
+                            isThreeLine: true,
+                            onTap: () => LinkLauncherService.openOfficialUrl(
+                              context,
+                              link.url,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          FilterChip(
-                            avatar: const Icon(Icons.bookmark_rounded, size: 16),
-                            label: Text('Saved ($savedCount)'),
-                            selected: _savedOnly,
-                            onSelected: (_) {
-                              setState(() => _savedOnly = !_savedOnly);
-                            },
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      if (guides.isEmpty)
-                        Card(
+                  const SizedBox(height: 20),
+
+                  // Definitions & Terminology
+                  Text(
+                    'Definitions & Terminology',
+                    style: textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  if (definitions.isEmpty)
+                    Text('No definitions match "$_query".',
+                        style: textTheme.bodyMedium)
+                  else
+                    for (final DefinitionItem def in definitions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Row(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.bookmark_border_rounded,
-                                  color: colorScheme.primary,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        def.term,
+                                        style: textTheme.titleMedium,
+                                      ),
+                                    ),
+                                    Chip(
+                                      label: Text(def.category),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
+                                const SizedBox(height: 6),
+                                Text(def.definition, style: textTheme.bodyMedium),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  const SizedBox(height: 20),
+
+                  // FAQs
+                  Text(
+                    'Frequently Asked Questions',
+                    style: textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  if (faqs.isEmpty)
+                    Text('No FAQs match "$_query".', style: textTheme.bodyMedium)
+                  else
+                    for (final FaqItem faq in faqs)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLarge),
+                            side: BorderSide(color: colorScheme.outlineVariant),
+                          ),
+                          child: Theme(
+                            data: Theme.of(context)
+                                .copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              title: Text(
+                                faq.question,
+                                style: textTheme.titleSmall,
+                              ),
+                              childrenPadding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerLeft,
                                   child: Text(
-                                    _savedOnly
-                                        ? 'No saved references yet. Tap the bookmark icon on any guide.'
-                                        : 'No references match your search.',
+                                    faq.answer,
                                     style: textTheme.bodyMedium,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        )
-                      else
-                        for (int i = 0; i < guides.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 12),
-                          _ReferenceCard(
-                            guide: guides[i],
-                            isBookmarked: widget.progress
-                                .isReferenceBookmarked(guides[i].id),
-                            onToggleBookmark: () {
-                              widget.progress
-                                  .toggleReferenceBookmark(guides[i].id);
-                            },
-                          ),
-                        ],
-                      const SizedBox(height: 16),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
+                        ),
+                      ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
-class _ReferenceCard extends StatelessWidget {
-  const _ReferenceCard({
-    required this.guide,
-    required this.isBookmarked,
-    required this.onToggleBookmark,
+class _GuideLinkTile extends StatelessWidget {
+  const _GuideLinkTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
   });
 
-  final ReferenceGuide guide;
-  final bool isBookmarked;
-  final VoidCallback onToggleBookmark;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -176,64 +294,20 @@ class _ReferenceCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          leading: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(guide.icon, color: colorScheme.onPrimaryContainer),
+      child: ListTile(
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
           ),
-          title: Text(guide.title, style: textTheme.titleMedium),
-          subtitle: Text(
-            '${guide.category} · ${guide.checklist.length} points',
-            style: textTheme.labelMedium,
-          ),
-          trailing: IconButton(
-            tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark guide',
-            onPressed: onToggleBookmark,
-            icon: Icon(
-              isBookmarked
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_outline_rounded,
-              color: isBookmarked
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
-            ),
-          ),
-          childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(guide.summary, style: textTheme.bodyMedium),
-            const SizedBox(height: 12),
-            for (final String point in guide.checklist)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 17,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(point, style: textTheme.bodyMedium),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          child: Icon(icon, color: colorScheme.onPrimaryContainer),
         ),
+        title: Text(title, style: textTheme.titleSmall),
+        subtitle: Text(subtitle, style: textTheme.bodyMedium),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
       ),
     );
   }

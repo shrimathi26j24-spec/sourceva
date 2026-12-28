@@ -1,0 +1,450 @@
+[
+  {
+    "id": "q01",
+    "categoryId": "intro_public_info",
+    "categoryName": "Introduction to Public Information Sources",
+    "question": "What is a public information source?",
+    "options": [
+      "Private messages shared only in group chats",
+      "Information made openly available to citizens by official bodies or public institutions",
+      "Paid advertisements promoting a product",
+      "Anonymous rumors posted on social media"
+    ],
+    "correctIndex": 1,
+    "explanation": "Public information sources are openly accessible records, portals, reports, and notices created for the general public."
+  },
+  {
+    "id": "q02",
+    "categoryId": "intro_public_info",
+    "categoryName": "Introduction to Public Information Sources",
+    "question": "Which of the following is an example of a primary public record?",
+    "options": [
+      "A forwarded screenshot with no link",
+      "An official published government budget document",
+      "An opinion comment under a video",
+      "A meme summarizing a new rule"
+    ],
+    "correctIndex": 1,
+    "explanation": "An official budget document published directly by the government is a primary public record."
+  },
+  {
+    "id": "q03",
+    "categoryId": "intro_public_info",
+    "categoryName": "Introduction to Public Information Sources",
+    "question": "Why are open public information sources important for everyday citizens?",
+    "options": [
+      "They help people make informed decisions using accurate facts",
+      "They hide how public services work",
+      "They replace the need to read instructions",
+      "They guarantee every blog post is true"
+    ],
+    "correctIndex": 0,
+    "explanation": "Reliable public information helps people understand rights, services, rules, and community facts accurately."
+  },
+  {
+    "id": "q04",
+    "categoryId": "intro_public_info",
+    "categoryName": "Introduction to Public Information Sources",
+    "question": "How is an official source different from an unofficial source?",
+    "options": [
+      "Official sources always use brighter colors",
+      "Official sources are published directly by the responsible authority or institution",
+      "Unofficial sources never contain links",
+      "Official sources only exist in print newspapers"
+    ],
+    "correctIndex": 1,
+    "explanation": "Official sources come directly from the accountable department, agency, or organization."
+  },
+  {
+    "id": "q05",
+    "categoryId": "official_websites",
+    "categoryName": "Official Government Websites",
+    "question": "Which domain ending commonly identifies official government websites in many countries?",
+    "options": [
+      ".shop or .deal",
+      ".gov or .gov.in or .gov.uk",
+      ".fun or .buzz",
+      ".xyz or .click"
+    ],
+    "correctIndex": 1,
+    "explanation": "Many national governments reserve .gov, .gov.in, .gov.uk, or .nic.in domains for official agencies."
+  },
+  {
+    "id": "q06",
+    "categoryId": "official_websites",
+    "categoryName": "Official Government Websites",
+    "question": "What does HTTPS (the padlock in a browser address bar) guarantee?",
+    "options": [
+      "That the website is definitely run by the government",
+      "That your connection to the site is encrypted, though you must still verify the domain",
+      "That every claim on the page is 100% factual",
+      "That the page was updated today"
+    ],
+    "correctIndex": 1,
+    "explanation": "HTTPS protects data in transit, but even fake websites can use HTTPS—always inspect the exact domain name."
+  },
+  {
+    "id": "q07",
+    "categoryId": "official_websites",
+    "categoryName": "Official Government Websites",
+    "question": "Which address is a warning sign of a look-alike website?",
+    "options": [
+      "www.india.gov.in",
+      "www.gov-benefits-free-now.xyz",
+      "www.usa.gov",
+      "www.gov.uk"
+    ],
+    "correctIndex": 1,
+    "explanation": "Extra urgent words combined with unrelated domain endings like .xyz often signal unofficial or phishing sites."
+  },
+  {
+    "id": "q08",
+    "categoryId": "official_websites",
+    "categoryName": "Official Government Websites",
+    "question": "Where on an official website should you usually find the responsible agency's identity?",
+    "options": [
+      "Only in pop-up advertisements",
+      "In the header, footer, About Us, and Contact pages",
+      "Only inside downloadable images",
+      "In random comment sections"
+    ],
+    "correctIndex": 1,
+    "explanation": "Legitimate portals clearly list the responsible ministry or department, privacy policy, and official contact details."
+  },
+  {
+    "id": "q09",
+    "categoryId": "govt_departments",
+    "categoryName": "Government Departments and Portals",
+    "question": "What is the role of a national portal like India.gov.in or USA.gov?",
+    "options": [
+      "To act as a central gateway connecting citizens to official departments and services",
+      "To sell commercial electronics",
+      "To host anonymous personal blogs",
+      "To replace every local office completely"
+    ],
+    "correctIndex": 0,
+    "explanation": "National portals organize links to official ministries, departments, forms, and public services in one place."
+  },
+  {
+    "id": "q10",
+    "categoryId": "govt_departments",
+    "categoryName": "Government Departments and Portals",
+    "question": "Which type of portal typically publishes official press releases and policy clarifications?",
+    "options": [
+      "A celebrity gossip page",
+      "An official press information bureau or agency newsroom",
+      "A private coupon website",
+      "An unmoderated forum"
+    ],
+    "correctIndex": 1,
+    "explanation": "Official press bureaus publish verified announcements, briefings, and factual clarifications."
+  },
+  {
+    "id": "q11",
+    "categoryId": "govt_departments",
+    "categoryName": "Government Departments and Portals",
+    "question": "Why should you verify whether a rule comes from a central, state, or local department?",
+    "options": [
+      "Procedures and eligibility often vary by region and level of government",
+      "Local offices always use the exact same forms worldwide",
+      "Department names never matter",
+      "Only national agencies issue public notices"
+    ],
+    "correctIndex": 0,
+    "explanation": "Knowing which level of government oversees a service helps you check the right portal and current rules."
+  },
+  {
+    "id": "q12",
+    "categoryId": "govt_departments",
+    "categoryName": "Government Departments and Portals",
+    "question": "What is an Open Government Data portal designed to provide?",
+    "options": [
+      "Citizens' private passwords",
+      "Publicly shareable datasets, statistics, and metadata for transparency",
+      "Paid streaming movies",
+      "Personal medical histories"
+    ],
+    "correctIndex": 1,
+    "explanation": "Open data portals release non-personal public datasets so researchers, journalists, and citizens can analyze facts."
+  },
+  {
+    "id": "q13",
+    "categoryId": "public_services",
+    "categoryName": "Public Service Information",
+    "question": "Before applying for a public service online, what should you always check first?",
+    "options": [
+      "A viral video claiming instant approval",
+      "Eligibility rules, required documents, and fees on the official service page",
+      "Whether someone in a chat promises shortcuts",
+      "Only the website logo color"
+    ],
+    "correctIndex": 1,
+    "explanation": "Checking the official service page prevents errors, missing documents, and avoidable scams."
+  },
+  {
+    "id": "q14",
+    "categoryId": "public_services",
+    "categoryName": "Public Service Information",
+    "question": "What should you do if a website asks for an unusually high 'fast-track fee' to access a standard public form?",
+    "options": [
+      "Pay immediately before checking",
+      "Stop and verify the real fee schedule directly on the official government portal",
+      "Share your bank PIN to confirm identity",
+      "Forward the link to friends"
+    ],
+    "correctIndex": 1,
+    "explanation": "Unofficial intermediary sites sometimes charge extra fees for forms that are free or low-cost on official portals."
+  },
+  {
+    "id": "q15",
+    "categoryId": "public_services",
+    "categoryName": "Public Service Information",
+    "question": "Why is keeping your official application reference number important?",
+    "options": [
+      "It allows you to track application status securely on the official portal",
+      "It lets strangers edit your application",
+      "It replaces all identity documents permanently",
+      "It is only needed for advertisements"
+    ],
+    "correctIndex": 0,
+    "explanation": "An acknowledgment or reference number helps you check processing updates and contact support accurately."
+  },
+  {
+    "id": "q16",
+    "categoryId": "public_services",
+    "categoryName": "Public Service Information",
+    "question": "What makes a public service checklist helpful?",
+    "options": [
+      "It guarantees immediate approval without review",
+      "It helps you gather accurate documents and avoid incomplete submissions",
+      "It hides deadlines",
+      "It skips eligibility verification"
+    ],
+    "correctIndex": 1,
+    "explanation": "Preparing listed documents in advance reduces delays and repeated submissions."
+  },
+  {
+    "id": "q17",
+    "categoryId": "reliable_info",
+    "categoryName": "Identifying Reliable Information",
+    "question": "Which characteristic is a strong sign of reliable information?",
+    "options": [
+      "Missing author name and no references",
+      "Clear author/publisher identity, date, and verifiable supporting evidence",
+      "ALL-CAPS urgent headlines demanding immediate sharing",
+      "Conflicting numbers with no source listed"
+    ],
+    "correctIndex": 1,
+    "explanation": "Accountability, timeliness, and transparent evidence are hallmarks of dependable information."
+  },
+  {
+    "id": "q18",
+    "categoryId": "reliable_info",
+    "categoryName": "Identifying Reliable Information",
+    "question": "Why should you check the publication or 'Last Updated' date?",
+    "options": [
+      "Older facts can still be accurate historically yet outdated for current decisions",
+      "Newer websites are automatically dishonest",
+      "Dates never affect public rules or deadlines",
+      "Only photos have dates"
+    ],
+    "correctIndex": 0,
+    "explanation": "Deadlines, eligibility, and statistics change over time, so confirming recency is essential."
+  },
+  {
+    "id": "q19",
+    "categoryId": "reliable_info",
+    "categoryName": "Identifying Reliable Information",
+    "question": "What is the best practice when a claim cites a statistic or study?",
+    "options": [
+      "Trust the headline alone",
+      "Open the cited primary source to verify the numbers and original context",
+      "Assume every percentage is exact",
+      "Ignore the study's sample size and year"
+    ],
+    "correctIndex": 1,
+    "explanation": "Checking the primary source ensures statistics were not truncated, exaggerated, or misquoted."
+  },
+  {
+    "id": "q20",
+    "categoryId": "reliable_info",
+    "categoryName": "Identifying Reliable Information",
+    "question": "Why does tone matter when evaluating an information source?",
+    "options": [
+      "Reliable informative sources usually present facts calmly without manipulating emotions",
+      "Shouting headlines prove urgency and honesty",
+      "Neutral writing is always suspicious",
+      "Tone tells you the website server location"
+    ],
+    "correctIndex": 0,
+    "explanation": "Overly sensational or fear-based language is often used to push clicks or bypass critical thinking."
+  },
+  {
+    "id": "q21",
+    "categoryId": "misinformation",
+    "categoryName": "Fake Information and Misinformation",
+    "question": "What is the difference between misinformation and disinformation?",
+    "options": [
+      "They mean the exact same thing in every case",
+      "Misinformation is false info shared without intent to harm; disinformation is created deliberately to mislead",
+      "Misinformation only happens in books",
+      "Disinformation is always accurate"
+    ],
+    "correctIndex": 1,
+    "explanation": "Both are false, but disinformation involves deliberate deception whereas misinformation can be shared by mistake."
+  },
+  {
+    "id": "q22",
+    "categoryId": "misinformation",
+    "categoryName": "Fake Information and Misinformation",
+    "question": "Which phrase in a forwarded message is a classic red flag?",
+    "options": [
+      "Read the official notice linked here",
+      "FORWARD TO 10 PEOPLE NOW BEFORE IT IS DELETED!",
+      "Updated according to the agency circular dated...",
+      "Contact the department helpline for details"
+    ],
+    "correctIndex": 1,
+    "explanation": "Urgent pressure to forward immediately before verifying is a common tactic for spreading hoaxes."
+  },
+  {
+    "id": "q23",
+    "categoryId": "misinformation",
+    "categoryName": "Fake Information and Misinformation",
+    "question": "Can a real photo still be used to spread false information?",
+    "options": [
+      "No, real photos can never mislead",
+      "Yes, when shown out of context with a false date, location, or caption",
+      "Only black-and-white photos can mislead",
+      "Only photos smaller than 1 MB"
+    ],
+    "correctIndex": 1,
+    "explanation": "Old or unrelated genuine photos are frequently reused with misleading captions during breaking events."
+  },
+  {
+    "id": "q24",
+    "categoryId": "misinformation",
+    "categoryName": "Fake Information and Misinformation",
+    "question": "What is the safest habit before sharing surprising public news online?",
+    "options": [
+      "Share quickly so friends hear it first",
+      "Pause and verify it with an official source or independent credible reports",
+      "Ask only the person who forwarded it",
+      "Trust it if it has many likes"
+    ],
+    "correctIndex": 1,
+    "explanation": "High engagement does not prove accuracy—pausing to verify stops misinformation from spreading."
+  },
+  {
+    "id": "q25",
+    "categoryId": "source_verification",
+    "categoryName": "Verifying Information Sources",
+    "question": "What is 'lateral reading' during source verification?",
+    "options": [
+      "Opening new tabs to check what independent sources say about the website or claim",
+      "Reading a page from bottom to top",
+      "Clicking only advertisements inside the page",
+      "Turning your phone sideways"
+    ],
+    "correctIndex": 0,
+    "explanation": "Lateral reading evaluates a source's credibility from the outside rather than trusting its own claims."
+  },
+  {
+    "id": "q26",
+    "categoryId": "source_verification",
+    "categoryName": "Verifying Information Sources",
+    "question": "When comparing information across multiple sources, what should you check?",
+    "options": [
+      "Whether all sites copy-pasted the exact same unverified rumor",
+      "Whether independent, reputable sources confirm the core facts and cite primary evidence",
+      "Which website loads the fastest",
+      "Which headline is the shortest"
+    ],
+    "correctIndex": 1,
+    "explanation": "Several sites repeating the same rumor is not independent confirmation—look for independent primary backing."
+  },
+  {
+    "id": "q27",
+    "categoryId": "source_verification",
+    "categoryName": "Verifying Information Sources",
+    "question": "What should you look for when inspecting a website's contact information?",
+    "options": [
+      "Only a blank form with no organization name",
+      "Real department or organization details, official email domain, and verifiable office information",
+      "A personal chat handle asking for money",
+      "No contact page at all"
+    ],
+    "correctIndex": 1,
+    "explanation": "Accountable publishers provide transparent contact details and clear ownership."
+  },
+  {
+    "id": "q28",
+    "categoryId": "source_verification",
+    "categoryName": "Verifying Information Sources",
+    "question": "Does a learning checklist automatically prove a website is officially verified online?",
+    "options": [
+      "Yes, ticking boxes certifies any URL globally",
+      "No, checklists offer educational guidance—actual authenticity must be checked against official sources",
+      "Yes, if the page has a green background",
+      "Yes, whenever you read offline"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sourceva's verification checklist teaches good evaluation habits rather than performing live government certification."
+  },
+  {
+    "id": "q29",
+    "categoryId": "govt_procedures",
+    "categoryName": "Understanding Government Procedures",
+    "question": "What is the best first step when learning how to apply for a government service?",
+    "options": [
+      "Read the official department guidelines or portal overview first",
+      "Submit random documents and hope they work",
+      "Follow anonymous tips with no source",
+      "Skip reading eligibility requirements"
+    ],
+    "correctIndex": 0,
+    "explanation": "Reading official step-by-step guidelines ensures you know exact rules, timelines, and required records."
+  },
+  {
+    "id": "q30",
+    "categoryId": "govt_procedures",
+    "categoryName": "Understanding Government Procedures",
+    "question": "What are 'eligibility requirements' in a public procedure?",
+    "options": [
+      "Optional decorative rules",
+      "The official criteria an applicant must meet to qualify for a service or benefit",
+      "Social media follower counts",
+      "Suggestions from third-party ads"
+    ],
+    "correctIndex": 1,
+    "explanation": "Eligibility rules define who can apply—such as age, residency, income bracket, or registration status."
+  },
+  {
+    "id": "q31",
+    "categoryId": "govt_procedures",
+    "categoryName": "Understanding Government Procedures",
+    "question": "Why should you review required document formats (size, clarity, attestation) before uploading?",
+    "options": [
+      "Clear, compliant documents help avoid application rejection or processing delays",
+      "Blurry photos are usually preferred",
+      "Format requirements never apply to digital portals",
+      "Uploading extra unrelated files speeds review"
+    ],
+    "correctIndex": 0,
+    "explanation": "Following listed document specifications ensures smooth verification by the reviewing office."
+  },
+  {
+    "id": "q32",
+    "categoryId": "govt_procedures",
+    "categoryName": "Understanding Government Procedures",
+    "question": "Where should you check the current status of a submitted government application?",
+    "options": [
+      "Only through unofficial third-party links sent in SMS",
+      "Through the official portal's status tracker using your reference number",
+      "In public social media comments",
+      "By guessing the approval date"
+    ],
+    "correctIndex": 1,
+    "explanation": "Official status trackers protect your privacy and provide accurate, up-to-date processing details."
+  }
+]

@@ -106,7 +106,10 @@ class _MainShellScreenState extends State<MainShellScreen>
         onNavigateToTab: _selectTab,
       ),
       LearnScreen(progress: _progress),
-      QuizScreen(progress: _progress),
+      QuizScreen(
+        progress: _progress,
+        onReturnHome: () => _selectTab(0),
+      ),
       ReferencesScreen(progress: _progress),
       ProfileScreen(
         progress: _progress,

@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/dashboard_data.dart';
+import '../data/learning_topics_data.dart';
+import '../models/learning_topic.dart';
+import '../models/quiz_attempt.dart';
 import '../services/progress_controller.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_constants.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
+import 'topic_detail_screen.dart';
 
-/// Profile tab summarizing learner progress, theme preference, and quick settings.
+/// User profile screen without mandatory registration.
+/// Allows editing display name, reviewing stats/bookmarks/completed topics,
+/// viewing recent quiz attempts, and resetting local progress.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -20,6 +25,46 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onToggleTheme;
   final VoidCallback onReplayOnboarding;
 
+  Future<void> _editNameDialog(BuildContext context) async {
+    final TextEditingController controller =
+        TextEditingController(text: progress.userName);
+
+    final String? savedName = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Display Name'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 32,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Your name',
+              hintText: 'Enter display name',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+
+    if (savedName != null && savedName.isNotEmpty) {
+      await progress.updateUserName(savedName);
+    }
+  }
+
   Future<void> _confirmReset(BuildContext context) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -27,7 +72,7 @@ class ProfileScreen extends StatelessWidget {
         return AlertDialog(
           title: const Text('Reset Learning Progress?'),
           content: const Text(
-            'This clears completed lessons, saved reference bookmarks, and quiz scores stored on this device.',
+            'This clears completed lessons, bookmarked topics, verification checklist ticks, and quiz history saved on this device.',
           ),
           actions: [
             TextButton(
@@ -45,6 +90,11 @@ class ProfileScreen extends StatelessWidget {
 
     if (confirmed == true) {
       await progress.resetAllProgress();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Local learning progress reset.')),
+        );
+      }
     }
   }
 
@@ -57,9 +107,18 @@ class ProfileScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: progress,
       builder: (BuildContext context, _) {
-        final int completedTopics = progress.completedTopicIds.length;
-        final int totalTopics = DashboardData.featuredTopics.length;
-        final int savedRefs = progress.bookmarkedReferenceIds.length;
+        final List<LearningTopic> allTopics = LearningTopicsData.topics;
+        final List<LearningTopic> bookmarkedTopics = allTopics
+            .where((t) => progress.isTopicBookmarked(t.id))
+            .toList();
+        final List<LearningTopic> completedTopics = allTopics
+            .where((t) => progress.isTopicCompleted(t.id))
+            .toList();
+        final double learningRatio = allTopics.isEmpty
+            ? 0
+            : completedTopics.length / allTopics.length;
+        final int learningPercent = (learningRatio * 100).round();
+        final int averageQuiz = progress.averageQuizScore.round();
 
         return SafeArea(
           child: LayoutBuilder(
@@ -67,12 +126,14 @@ class ProfileScreen extends StatelessWidget {
               return SingleChildScrollView(
                 padding: Responsive.pagePadding(constraints.maxWidth),
                 child: ResponsiveContainer(
-                  maxWidth: 720,
+                  maxWidth: 740,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Profile', style: textTheme.headlineMedium),
                       const SizedBox(height: 16),
+
+                      // User card with editable display name
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
@@ -108,7 +169,7 @@ class ProfileScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Sourceva Learner',
+                                    progress.userName,
                                     style: textTheme.titleLarge?.copyWith(
                                       color: AppColors.white,
                                     ),
@@ -123,40 +184,219 @@ class ProfileScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            IconButton.filledTonal(
+                              tooltip: 'Edit name',
+                              onPressed: () => _editNameDialog(context),
+                              style: IconButton.styleFrom(
+                                backgroundColor:
+                                    AppColors.lightGreen.withValues(alpha: 0.22),
+                                foregroundColor: AppColors.white,
+                              ),
+                              icon: const Icon(Icons.edit_rounded, size: 19),
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
+
+                      // Key statistics
                       Row(
                         children: [
                           Expanded(
                             child: _StatCard(
+                              icon: Icons.quiz_rounded,
+                              value: '${progress.quizzesCompleted}',
+                              label: 'Quizzes',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _StatCard(
+                              icon: Icons.analytics_rounded,
+                              value: '$averageQuiz%',
+                              label: 'Avg Score',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _StatCard(
                               icon: Icons.menu_book_rounded,
-                              value: '$completedTopics/$totalTopics',
-                              label: 'Lessons',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _StatCard(
-                              icon: Icons.emoji_events_rounded,
-                              value: '${progress.bestQuizScore}%',
-                              label: 'Best Quiz',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _StatCard(
-                              icon: Icons.bookmark_rounded,
-                              value: '$savedRefs',
-                              label: 'Saved',
+                              value:
+                                  '${completedTopics.length}/${allTopics.length}',
+                              label: 'Topics',
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
-                      Text('Preferences', style: textTheme.titleLarge),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 14),
+
+                      // Learning progress bar card
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'Learning Progress',
+                                    style: textTheme.titleSmall,
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    '$learningPercent%',
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: learningRatio,
+                                  minHeight: 8,
+                                  backgroundColor: colorScheme.primaryContainer,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Bookmarked topics
+                      Text(
+                        'Bookmarked Topics (${bookmarkedTopics.length})',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      if (bookmarkedTopics.isEmpty)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              'No bookmarked topics yet. Open any topic to save it here.',
+                              style: textTheme.bodyMedium,
+                            ),
+                          ),
+                        )
+                      else
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < bookmarkedTopics.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                ListTile(
+                                  leading: Icon(
+                                    bookmarkedTopics[i].icon,
+                                    color: colorScheme.primary,
+                                  ),
+                                  title: Text(bookmarkedTopics[i].shortTitle),
+                                  subtitle: Text(
+                                    bookmarkedTopics[i].title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing:
+                                      const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => TopicDetailScreen(
+                                        initialTopicId: bookmarkedTopics[i].id,
+                                        progress: progress,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+
+                      // Completed topics
+                      Text(
+                        'Completed Topics (${completedTopics.length})',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      if (completedTopics.isEmpty)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              'Complete lessons from the Learn tab to track them here.',
+                              style: textTheme.bodyMedium,
+                            ),
+                          ),
+                        )
+                      else
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < completedTopics.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                ListTile(
+                                  leading: Icon(
+                                    Icons.check_circle_rounded,
+                                    color: colorScheme.primary,
+                                  ),
+                                  title: Text(completedTopics[i].shortTitle),
+                                  subtitle: Text(
+                                    completedTopics[i].title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing:
+                                      const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => TopicDetailScreen(
+                                        initialTopicId: completedTopics[i].id,
+                                        progress: progress,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+
+                      // Recent Quiz Attempts
+                      if (progress.quizAttempts.isNotEmpty) ...[
+                        Text(
+                          'Recent Quiz Attempts',
+                          style: textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Card(
+                          child: Column(
+                            children: [
+                              for (int i = 0;
+                                  i < progress.quizAttempts.take(5).length;
+                                  i++) ...[
+                                if (i > 0) const Divider(),
+                                _AttemptTile(attempt: progress.quizAttempts[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+
+                      // Settings & Reset
+                      Text('Settings', style: textTheme.titleLarge),
+                      const SizedBox(height: 8),
                       Card(
                         child: Column(
                           children: [
@@ -200,7 +440,7 @@ class ProfileScreen extends StatelessWidget {
                                 style: TextStyle(color: colorScheme.error),
                               ),
                               subtitle: const Text(
-                                'Clear saved lessons, bookmarks, and quiz scores',
+                                'Clear saved lessons, bookmarks, and quiz history',
                               ),
                               onTap: () => _confirmReset(context),
                             ),
@@ -223,6 +463,28 @@ class ProfileScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _AttemptTile extends StatelessWidget {
+  const _AttemptTile({required this.attempt});
+
+  final QuizAttempt attempt;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final int pct = attempt.percentage.round();
+    final String date =
+        '${attempt.completedAt.year}-${attempt.completedAt.month.toString().padLeft(2, '0')}-${attempt.completedAt.day.toString().padLeft(2, '0')}';
+
+    return ListTile(
+      leading: Icon(Icons.emoji_events_rounded, color: colorScheme.primary),
+      title: Text(attempt.category, style: textTheme.titleSmall),
+      subtitle: Text('${attempt.score}/${attempt.total} correct · $date'),
+      trailing: Chip(label: Text('$pct%')),
     );
   }
 }

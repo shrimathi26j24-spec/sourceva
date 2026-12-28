@@ -1,15 +1,57 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:sourceva/data/learning_topics_data.dart';
 import 'package:sourceva/main.dart';
+import 'package:sourceva/models/learning_topic.dart';
 import 'package:sourceva/screens/main_shell_screen.dart';
 import 'package:sourceva/screens/onboarding_screen.dart';
+import 'package:sourceva/services/progress_controller.dart';
+import 'package:sourceva/services/quiz_repository.dart';
 import 'package:sourceva/utils/app_constants.dart';
-import 'package:sourceva/widgets/page_indicator.dart';
 import 'package:sourceva/widgets/sourceva_logo.dart';
 
 void main() {
-  testWidgets('Splash routes through all 3 onboarding pages to main shell', (
+  test('Quiz JSON asset contains at least 30 valid questions across 8 categories',
+      () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final List<QuizQuestionItem> questions =
+        await QuizRepository.loadAllQuestions();
+
+    expect(questions.length, greaterThanOrEqualTo(30));
+    final Set<String> categories = questions.map((q) => q.categoryId).toSet();
+    expect(categories.length, equals(8));
+
+    for (final QuizQuestionItem q in questions) {
+      expect(q.options.length, equals(4));
+      expect(q.correctIndex, inInclusiveRange(0, 3));
+      expect(q.explanation.trim().isNotEmpty, isTrue);
+    }
+  });
+
+  test('ProgressController calculates average quiz score accurately', () async {
+    final ProgressController controller = ProgressController();
+    await controller.recordQuizResult(
+      category: 'Cat A',
+      score: 4,
+      total: 4,
+    );
+    await controller.recordQuizResult(
+      category: 'Cat B',
+      score: 2,
+      total: 4,
+    );
+
+    expect(controller.quizzesCompleted, equals(2));
+    expect(controller.averageQuizScore, closeTo(75.0, 0.01));
+    expect(controller.bestQuizScore, equals(100));
+
+    await controller.resetAllProgress();
+    expect(controller.quizzesCompleted, equals(0));
+    expect(controller.averageQuizScore, equals(0.0));
+  });
+
+  testWidgets('Splash routes through 3 onboarding pages to main shell', (
     WidgetTester tester,
   ) async {
     bool completedSaved = false;
@@ -17,165 +59,164 @@ void main() {
     await tester.pumpWidget(
       SourcevaApp(
         checkOnboardingCompleted: () async => false,
-        onCompleteOnboarding: () async {
-          completedSaved = true;
-        },
+        onCompleteOnboarding: () async => completedSaved = true,
       ),
     );
 
-    // Mid-animation splash checks
     await tester.pump(const Duration(milliseconds: 1200));
     expect(find.byType(SourcevaLogo), findsOneWidget);
     expect(find.text(AppConstants.appNameUpper), findsOneWidget);
     expect(find.text(AppConstants.appTagline), findsOneWidget);
 
-    // Page 1: Public Information Sources
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(find.byType(PageIndicator), findsOneWidget);
     expect(find.text('Public Information Sources'), findsOneWidget);
 
-    // Page 2: Source Reliability
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Source Reliability'), findsOneWidget);
 
-    // Page 3: Knowledge Testing
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Knowledge Testing'), findsOneWidget);
-    expect(find.text('Get Started'), findsOneWidget);
 
-    // Complete onboarding -> MainShellScreen
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
     expect(completedSaved, isTrue);
     expect(find.byType(MainShellScreen), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
-  });
-
-  testWidgets('Skip saves onboarding completion and routes to main shell', (
-    WidgetTester tester,
-  ) async {
-    bool completedSaved = false;
-
-    await tester.pumpWidget(
-      SourcevaApp(
-        checkOnboardingCompleted: () async => false,
-        onCompleteOnboarding: () async {
-          completedSaved = true;
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
-
-    expect(completedSaved, isTrue);
-    expect(find.byType(MainShellScreen), findsOneWidget);
-  });
-
-  testWidgets('Bottom nav switches 5 tabs and preserves user progress', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      SourcevaApp(
-        checkOnboardingCompleted: () async => true,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Verify all 5 bottom navigation destinations exist
     expect(find.byType(NavigationDestination), findsNWidgets(5));
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Learn'), findsOneWidget);
-    expect(find.text('Quiz'), findsOneWidget);
-    expect(find.text('References'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+  });
 
-    // Mark first topic complete on Home
-    await tester.tap(find.text('Continue'));
+  testWidgets('Learn shows 8 categories and Topic Detail supports bookmark/complete/nav',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      SourcevaApp(checkOnboardingCompleted: () async => true),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark as Complete'));
-    await tester.pumpAndSettle();
-    expect(find.text('25%'), findsOneWidget);
 
-    // Switch to Learn tab -> progress preserved
     await tester.tap(find.text('Learn'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('1 of 4 lessons completed across public source literacy.'),
-      findsOneWidget,
-    );
+    expect(find.text('8 Learning Categories'), findsOneWidget);
+    expect(LearningTopicsData.topics.length, equals(8));
 
-    // Switch to Quiz tab -> answer first question
-    await tester.tap(find.text('Quiz'));
+    // Open Category 1
+    await tester.tap(find.text('Introduction to Public Information Sources'));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 5'), findsOneWidget);
-    await tester.tap(
-      find.text(
-        'An official agency domain with verifiable contact and disclosure pages',
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Correct!'), findsOneWidget);
-    expect(find.text('Next Question'), findsOneWidget);
+    expect(find.text('Topic 1 of 8'), findsOneWidget);
+    expect(find.text('Simple Explanation'), findsOneWidget);
+    expect(find.text('Key Takeaways'), findsOneWidget);
 
-    // Switch to References tab -> bookmark first guide
-    await tester.tap(find.text('References'));
+    // Bookmark and mark complete
+    await tester.tap(find.byTooltip('Bookmark topic'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Bookmark guide').first);
+    final Finder completeBtn = find.text('Mark Topic Complete');
+    await tester.ensureVisible(completeBtn);
+    await tester.tap(completeBtn);
     await tester.pumpAndSettle();
-    expect(find.text('Saved (1)'), findsOneWidget);
+    expect(find.text('Completed · Tap to Unmark'), findsOneWidget);
 
-    // Switch to Profile tab -> shared progress reflected
+    // Navigate to Topic 2
+    final Finder nextBtn = find.text('Next Topic');
+    await tester.ensureVisible(nextBtn);
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Topic 2 of 8'), findsOneWidget);
+
+    // Return to Profile -> verify bookmark and completion reflected
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Sourceva Learner'), findsOneWidget);
-    expect(find.text('1/4'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-
-    // Switch back to Quiz tab -> active quiz state preserved
-    await tester.tap(find.text('Quiz'));
-    await tester.pumpAndSettle();
-    expect(find.text('Correct!'), findsOneWidget);
-
-    // Switch back to Home -> test Quiz Shortcut & Reference Shortcut navigation
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Quiz Shortcut'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quiz Shortcut'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 / 5'), findsOneWidget);
-
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Reference'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Reference'));
-    await tester.pumpAndSettle();
-    expect(find.text('Saved (1)'), findsOneWidget);
+    expect(find.text('Bookmarked Topics (1)'), findsOneWidget);
+    expect(find.text('Completed Topics (1)'), findsOneWidget);
   });
 
-  testWidgets('Main shell adapts cleanly on tablet width', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(900, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
+  testWidgets('Source Verification Checklist toggles interactively with disclaimer',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
-      SourcevaApp(
-        checkOnboardingCompleted: () async => true,
-      ),
+      SourcevaApp(checkOnboardingCompleted: () async => true),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Learning Categories'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('References'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dedicated Guides'), findsOneWidget);
+    expect(find.text('Official Government Links'), findsOneWidget);
+
+    await tester.tap(find.text('Source Verification Checklist'));
+    await tester.pumpAndSettle();
+    expect(find.text('Educational Guidance Only'), findsOneWidget);
+    expect(find.text('0 / 7 checked'), findsOneWidget);
+
+    await tester.tap(find.text('1. Check the website domain'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 7 checked'), findsOneWidget);
+  });
+
+  testWidgets('Global Search filters topics, definitions, and shows empty state',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      SourcevaApp(checkOnboardingCompleted: () async => true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Lateral Reading');
+    await tester.pumpAndSettle();
+    expect(find.text('Definitions (1)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'zzzznonexistent');
+    await tester.pumpAndSettle();
+    expect(find.text('No results found for "zzzznonexistent"'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Learning Topics (8)'), findsOneWidget);
+  });
+
+  testWidgets('Quiz loads local JSON questions and completes Submit -> Results',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      SourcevaApp(checkOnboardingCompleted: () async => true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quiz'));
+    await tester.pumpAndSettle();
+
+    // Start category quiz (4 questions)
+    final Finder catQuiz = find.text('Public Information');
+    await tester.ensureVisible(catQuiz);
+    await tester.tap(catQuiz);
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 4'), findsOneWidget);
+
+    // Answer all 4 questions using Submit Answer
+    for (int i = 0; i < 4; i++) {
+      await tester.tap(find.text('A'));
+      await tester.pumpAndSettle();
+      final Finder submitBtn = find.text('Submit Answer');
+      await tester.ensureVisible(submitBtn);
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      final Finder nextFinder =
+          find.text(i == 3 ? 'View Results' : 'Next Question');
+      await tester.ensureVisible(nextFinder);
+      await tester.tap(nextFinder);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Quiz Complete!'), findsOneWidget);
+    expect(find.text('Final Score'), findsOneWidget);
+    expect(find.text('Retake Quiz'), findsOneWidget);
+    expect(find.text('Return to Home'), findsOneWidget);
   });
 }

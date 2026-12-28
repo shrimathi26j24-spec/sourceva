@@ -1,23 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/dashboard_data.dart';
-import '../models/dashboard_models.dart';
+import '../data/learning_topics_data.dart';
+import '../models/learning_topic.dart';
 import '../services/progress_controller.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
 import '../widgets/dashboard_search_bar.dart';
-import '../widgets/featured_topic_card.dart';
+import 'government_info_screen.dart';
+import 'public_info_guide_screen.dart';
+import 'source_verification_guide_screen.dart';
+import 'topic_detail_screen.dart';
 
-/// Learn tab displaying all structured topics with category filters and shared progress.
+/// Learn tab displaying all 8 structured learning categories plus quick access
+/// to the dedicated Public Info, Source Verification, and Government Info guides.
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
     super.key,
     required this.progress,
-    this.initialCategoryId,
   });
 
   final ProgressController progress;
-  final String? initialCategoryId;
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -25,15 +27,7 @@ class LearnScreen extends StatefulWidget {
 
 class _LearnScreenState extends State<LearnScreen> {
   final TextEditingController _searchController = TextEditingController();
-
   String _searchQuery = '';
-  String? _selectedCategoryId;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedCategoryId = widget.initialCategoryId;
-  }
 
   @override
   void dispose() {
@@ -41,100 +35,17 @@ class _LearnScreenState extends State<LearnScreen> {
     super.dispose();
   }
 
-  List<FeaturedTopic> get _filteredTopics {
-    final String query = _searchQuery.trim().toLowerCase();
-    return DashboardData.featuredTopics.where((FeaturedTopic topic) {
-      final bool matchesCategory = _selectedCategoryId == null ||
-          topic.categoryId == _selectedCategoryId;
-      if (!matchesCategory) {
-        return false;
-      }
-      if (query.isEmpty) {
-        return true;
-      }
-      return topic.title.toLowerCase().contains(query) ||
-          topic.summary.toLowerCase().contains(query) ||
-          topic.categoryLabel.toLowerCase().contains(query);
+  List<LearningTopic> get _filteredTopics {
+    final String q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) {
+      return LearningTopicsData.topics;
+    }
+    return LearningTopicsData.topics.where((LearningTopic topic) {
+      return topic.title.toLowerCase().contains(q) ||
+          topic.shortTitle.toLowerCase().contains(q) ||
+          topic.description.toLowerCase().contains(q) ||
+          topic.level.toLowerCase().contains(q);
     }).toList();
-  }
-
-  void _showTopicDetail(FeaturedTopic topic) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radiusXLarge),
-        ),
-      ),
-      builder: (BuildContext sheetContext) {
-        final bool isDone = widget.progress.isTopicCompleted(topic.id);
-        final ColorScheme colorScheme = Theme.of(sheetContext).colorScheme;
-        final TextTheme textTheme = Theme.of(sheetContext).textTheme;
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Chip(label: Text(topic.categoryLabel)),
-                const SizedBox(height: 10),
-                Text(topic.title, style: textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Text(
-                  '${topic.durationMinutes} min read · ${topic.level}',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 14),
-                Text(topic.summary, style: textTheme.bodyLarge),
-                const SizedBox(height: 16),
-                Text('Key Takeaways', style: textTheme.titleSmall),
-                const SizedBox(height: 8),
-                for (final String point in topic.keyPoints)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 18,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(point, style: textTheme.bodyMedium),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      widget.progress.toggleTopicCompletion(topic.id);
-                      Navigator.of(sheetContext).pop();
-                    },
-                    icon: Icon(
-                      isDone
-                          ? Icons.replay_rounded
-                          : Icons.check_circle_rounded,
-                    ),
-                    label: Text(
-                      isDone ? 'Mark as Incomplete' : 'Mark as Complete',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -145,18 +56,18 @@ class _LearnScreenState extends State<LearnScreen> {
     return ListenableBuilder(
       listenable: widget.progress,
       builder: (BuildContext context, _) {
-        final List<FeaturedTopic> topics = _filteredTopics;
+        final List<LearningTopic> topics = _filteredTopics;
         final int completedCount = widget.progress.completedTopicIds.length;
-        final int totalCount = DashboardData.featuredTopics.length;
+        final int totalCount = LearningTopicsData.topics.length;
 
         return SafeArea(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
-              final EdgeInsets padding =
-                  Responsive.pagePadding(constraints.maxWidth);
+              final double width = constraints.maxWidth;
+              final bool twoColumns = width >= Responsive.compactBreakpoint;
 
               return SingleChildScrollView(
-                padding: padding,
+                padding: Responsive.pagePadding(width),
                 child: ResponsiveContainer(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +75,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       Text('Learn', style: textTheme.headlineMedium),
                       const SizedBox(height: 4),
                       Text(
-                        '$completedCount of $totalCount lessons completed across public source literacy.',
+                        '$completedCount of $totalCount categories completed. Tap any category to read the full lesson.',
                         style: textTheme.bodyLarge?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -181,42 +92,67 @@ class _LearnScreenState extends State<LearnScreen> {
                           setState(() => _searchQuery = '');
                         },
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
+
+                      // Dedicated Guide Shortcuts
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                label: const Text('All'),
-                                selected: _selectedCategoryId == null,
-                                onSelected: (_) {
-                                  setState(() => _selectedCategoryId = null);
-                                },
+                            ActionChip(
+                              avatar: Icon(
+                                Icons.public_rounded,
+                                size: 16,
+                                color: colorScheme.primary,
                               ),
-                            ),
-                            for (final LearningCategory cat
-                                in DashboardData.categories)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: FilterChip(
-                                  label: Text(cat.title),
-                                  selected: _selectedCategoryId == cat.id,
-                                  onSelected: (_) {
-                                    setState(() {
-                                      _selectedCategoryId =
-                                          _selectedCategoryId == cat.id
-                                              ? null
-                                              : cat.id;
-                                    });
-                                  },
+                              label: const Text('Public Info Guide'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const PublicInfoGuideScreen(),
                                 ),
                               ),
+                            ),
+                            const SizedBox(width: 8),
+                            ActionChip(
+                              avatar: Icon(
+                                Icons.fact_check_rounded,
+                                size: 16,
+                                color: colorScheme.primary,
+                              ),
+                              label: const Text('Verification Checklist'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => SourceVerificationGuideScreen(
+                                    progress: widget.progress,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ActionChip(
+                              avatar: Icon(
+                                Icons.account_balance_rounded,
+                                size: 16,
+                                color: colorScheme.primary,
+                              ),
+                              label: const Text('Govt Info Guide'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const GovernmentInfoScreen(),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
+
+                      Text(
+                        '8 Learning Categories',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+
                       if (topics.isEmpty)
                         Card(
                           child: Padding(
@@ -230,7 +166,7 @@ class _LearnScreenState extends State<LearnScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    'No lessons match your current filter.',
+                                    'No categories match "$_searchQuery".',
                                     style: textTheme.bodyMedium,
                                   ),
                                 ),
@@ -238,16 +174,32 @@ class _LearnScreenState extends State<LearnScreen> {
                             ),
                           ),
                         )
-                      else
+                      else if (!twoColumns)
                         for (int i = 0; i < topics.length; i++) ...[
                           if (i > 0) const SizedBox(height: 12),
-                          FeaturedTopicCard(
+                          _TopicCategoryCard(
                             topic: topics[i],
                             isCompleted:
                                 widget.progress.isTopicCompleted(topics[i].id),
-                            onTap: () => _showTopicDetail(topics[i]),
+                            isBookmarked:
+                                widget.progress.isTopicBookmarked(topics[i].id),
+                            onTap: () => _openTopic(topics[i].id),
                           ),
-                        ],
+                        ]
+                      else
+                        _TwoColumnWrap(
+                          children: [
+                            for (final LearningTopic topic in topics)
+                              _TopicCategoryCard(
+                                topic: topic,
+                                isCompleted:
+                                    widget.progress.isTopicCompleted(topic.id),
+                                isBookmarked:
+                                    widget.progress.isTopicBookmarked(topic.id),
+                                onTap: () => _openTopic(topic.id),
+                              ),
+                          ],
+                        ),
                       const SizedBox(height: 16),
                     ],
                   ),
@@ -257,6 +209,149 @@ class _LearnScreenState extends State<LearnScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _openTopic(String topicId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicDetailScreen(
+          initialTopicId: topicId,
+          progress: widget.progress,
+        ),
+      ),
+    );
+  }
+}
+
+class _TopicCategoryCard extends StatelessWidget {
+  const _TopicCategoryCard({
+    required this.topic,
+    required this.isCompleted,
+    required this.isBookmarked,
+    required this.onTap,
+  });
+
+  final LearningTopic topic;
+  final bool isCompleted;
+  final bool isBookmarked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+        side: BorderSide(
+          color: isCompleted ? colorScheme.primary : colorScheme.outlineVariant,
+          width: isCompleted ? 1.4 : 1,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: isCompleted
+                          ? colorScheme.primary
+                          : colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      isCompleted ? Icons.check_rounded : topic.icon,
+                      color: isCompleted
+                          ? colorScheme.onPrimary
+                          : colorScheme.onPrimaryContainer,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Category ${topic.order}',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${topic.durationMinutes} min · ${topic.level}',
+                          style: textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isBookmarked)
+                    Icon(
+                      Icons.bookmark_rounded,
+                      size: 20,
+                      color: colorScheme.primary,
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(topic.title, style: textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                topic.description,
+                style: textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TwoColumnWrap extends StatelessWidget {
+  const _TwoColumnWrap({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final int rowCount = (children.length / 2).ceil();
+    return Column(
+      children: [
+        for (int row = 0; row < rowCount; row++) ...[
+          if (row > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: children[row * 2]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: (row * 2 + 1 < children.length)
+                      ? children[row * 2 + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

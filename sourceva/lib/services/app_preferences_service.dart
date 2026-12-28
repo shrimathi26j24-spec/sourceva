@@ -3,82 +3,48 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models/quiz_attempt.dart';
+import '../utils/app_constants.dart';
 import 'database_service.dart';
 
-/// Stores lightweight app flags, learning progress, quiz stats, and bookmarks in SQLite.
+/// Persists profile info, onboarding status, topic progress, bookmarks,
+/// verification checklist state, and quiz attempts in SQLite.
 class AppPreferencesService {
   AppPreferencesService._();
 
   static final AppPreferencesService instance = AppPreferencesService._();
 
   static const String _onboardingCompletedKey = 'onboarding_completed';
-  static const String _completedTopicsKey = 'completed_topic_ids';
-  static const String _bookmarkedRefsKey = 'bookmarked_reference_ids';
-  static const String _bestQuizScoreKey = 'best_quiz_score';
-  static const String _quizzesCompletedKey = 'quizzes_completed';
-  static const String _lastTabIndexKey = 'last_tab_index';
+  static const String _userNameKey = 'user_display_name';
+  static const String _verificationChecklistKey = 'verification_checklist_ids';
 
   Future<bool> hasCompletedOnboarding() async {
-    final String? value = await _readValue(_onboardingCompletedKey);
+    final String? value = await _readPreference(_onboardingCompletedKey);
     return value == 'true';
   }
 
   Future<void> setOnboardingCompleted(bool completed) async {
-    await _writeValue(_onboardingCompletedKey, completed ? 'true' : 'false');
+    await _writePreference(_onboardingCompletedKey, completed ? 'true' : 'false');
   }
 
-  Future<Set<String>> getCompletedTopicIds() async {
-    return _readStringSet(_completedTopicsKey);
+  Future<String> getUserName() async {
+    final String? value = await _readPreference(_userNameKey);
+    if (value == null || value.trim().isEmpty) {
+      return AppConstants.defaultUserName;
+    }
+    return value.trim();
   }
 
-  Future<void> setCompletedTopicIds(Set<String> ids) async {
-    await _writeStringSet(_completedTopicsKey, ids);
+  Future<void> setUserName(String name) async {
+    final String trimmed = name.trim();
+    await _writePreference(
+      _userNameKey,
+      trimmed.isEmpty ? AppConstants.defaultUserName : trimmed,
+    );
   }
 
-  Future<Set<String>> getBookmarkedReferenceIds() async {
-    return _readStringSet(_bookmarkedRefsKey);
-  }
-
-  Future<void> setBookmarkedReferenceIds(Set<String> ids) async {
-    await _writeStringSet(_bookmarkedRefsKey, ids);
-  }
-
-  Future<int> getBestQuizScore() async {
-    final String? raw = await _readValue(_bestQuizScoreKey);
-    return int.tryParse(raw ?? '') ?? 0;
-  }
-
-  Future<void> setBestQuizScore(int score) async {
-    await _writeValue(_bestQuizScoreKey, score.toString());
-  }
-
-  Future<int> getQuizzesCompleted() async {
-    final String? raw = await _readValue(_quizzesCompletedKey);
-    return int.tryParse(raw ?? '') ?? 0;
-  }
-
-  Future<void> setQuizzesCompleted(int count) async {
-    await _writeValue(_quizzesCompletedKey, count.toString());
-  }
-
-  Future<int> getLastTabIndex() async {
-    final String? raw = await _readValue(_lastTabIndexKey);
-    return int.tryParse(raw ?? '') ?? 0;
-  }
-
-  Future<void> setLastTabIndex(int index) async {
-    await _writeValue(_lastTabIndexKey, index.toString());
-  }
-
-  Future<void> clearLearningProgress() async {
-    await _writeStringSet(_completedTopicsKey, <String>{});
-    await _writeStringSet(_bookmarkedRefsKey, <String>{});
-    await _writeValue(_bestQuizScoreKey, '0');
-    await _writeValue(_quizzesCompletedKey, '0');
-  }
-
-  Future<Set<String>> _readStringSet(String key) async {
-    final String? raw = await _readValue(key);
+  Future<Set<String>> getCheckedVerificationSteps() async {
+    final String? raw = await _readPreference(_verificationChecklistKey);
     if (raw == null || raw.isEmpty) {
       return <String>{};
     }
@@ -93,11 +59,128 @@ class AppPreferencesService {
     }
   }
 
-  Future<void> _writeStringSet(String key, Set<String> ids) async {
-    await _writeValue(key, jsonEncode(ids.toList()..sort()));
+  Future<void> setCheckedVerificationSteps(Set<String> stepIds) async {
+    await _writePreference(
+      _verificationChecklistKey,
+      jsonEncode(stepIds.toList()..sort()),
+    );
   }
 
-  Future<String?> _readValue(String key) async {
+  Future<({Set<String> completed, Set<String> bookmarked})>
+      getTopicProgress() async {
+    final Set<String> completed = <String>{};
+    final Set<String> bookmarked = <String>{};
+
+    try {
+      final Database db = await DatabaseService.instance.database;
+      final List<Map<String, Object?>> rows =
+          await db.query(DatabaseService.topicProgressTable);
+      for (final Map<String, Object?> row in rows) {
+        final String? id = row['topic_id'] as String?;
+        if (id == null) {
+          continue;
+        }
+        if ((row['is_completed'] as int?) == 1) {
+          completed.add(id);
+        }
+        if ((row['is_bookmarked'] as int?) == 1) {
+          bookmarked.add(id);
+        }
+      }
+    } on MissingPluginException {
+      // Ignore in environments without SQLite platform channels.
+    } on DatabaseException {
+      // Return empty sets gracefully on database error.
+    } on StateError {
+      // Ignore when databaseFactory is not initialized in unit/widget tests.
+    }
+
+    return (completed: completed, bookmarked: bookmarked);
+  }
+
+  Future<void> saveTopicState({
+    required String topicId,
+    required bool isCompleted,
+    required bool isBookmarked,
+  }) async {
+    try {
+      final Database db = await DatabaseService.instance.database;
+      await db.insert(
+        DatabaseService.topicProgressTable,
+        {
+          'topic_id': topicId,
+          'is_completed': isCompleted ? 1 : 0,
+          'is_bookmarked': isBookmarked ? 1 : 0,
+          'updated_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } on MissingPluginException {
+      // Ignore in environments without SQLite platform channels.
+    } on DatabaseException {
+      // Keep UI interactions responsive.
+    } on StateError {
+      // Ignore in tests without databaseFactory.
+    }
+  }
+
+  Future<List<QuizAttempt>> getQuizAttempts() async {
+    try {
+      final Database db = await DatabaseService.instance.database;
+      final List<Map<String, Object?>> rows = await db.query(
+        DatabaseService.quizAttemptsTable,
+        orderBy: 'id DESC',
+      );
+      return rows.map(QuizAttempt.fromMap).toList();
+    } on MissingPluginException {
+      return <QuizAttempt>[];
+    } on DatabaseException {
+      return <QuizAttempt>[];
+    } on StateError {
+      return <QuizAttempt>[];
+    }
+  }
+
+  Future<QuizAttempt> insertQuizAttempt(QuizAttempt attempt) async {
+    try {
+      final Database db = await DatabaseService.instance.database;
+      final int id = await db.insert(
+        DatabaseService.quizAttemptsTable,
+        attempt.toMap(),
+      );
+      return QuizAttempt(
+        id: id,
+        category: attempt.category,
+        score: attempt.score,
+        total: attempt.total,
+        percentage: attempt.percentage,
+        completedAt: attempt.completedAt,
+      );
+    } on MissingPluginException {
+      return attempt;
+    } on DatabaseException {
+      return attempt;
+    } on StateError {
+      return attempt;
+    }
+  }
+
+  Future<void> clearLearningProgress() async {
+    try {
+      final Database db = await DatabaseService.instance.database;
+      await db.delete(DatabaseService.topicProgressTable);
+      await db.delete(DatabaseService.quizAttemptsTable);
+      await _writePreference(_verificationChecklistKey, '[]');
+    } on MissingPluginException {
+      // Ignore in environments without SQLite platform channels.
+    } on DatabaseException {
+      // Ignore errors gracefully.
+    } on StateError {
+      // Ignore in tests without databaseFactory.
+    }
+  }
+
+  Future<String?> _readPreference(String key) async {
     try {
       final Database db = await DatabaseService.instance.database;
       final List<Map<String, Object?>> rows = await db.query(
@@ -120,23 +203,20 @@ class AppPreferencesService {
     }
   }
 
-  Future<void> _writeValue(String key, String value) async {
+  Future<void> _writePreference(String key, String value) async {
     try {
       final Database db = await DatabaseService.instance.database;
       await db.insert(
         DatabaseService.preferencesTable,
-        {
-          'key': key,
-          'value': value,
-        },
+        {'key': key, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     } on MissingPluginException {
-      // Ignore in environments without SQLite platform channels (e.g., tests).
+      // Ignore in environments without SQLite platform channels.
     } on DatabaseException {
-      // Keep UI interactions non-blocking if local persistence fails.
+      // Keep UI interactions non-blocking.
     } on StateError {
-      // Ignore when sqflite's databaseFactory is not initialized (e.g., tests).
+      // Ignore in tests without databaseFactory.
     }
   }
 }
