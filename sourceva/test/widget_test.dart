@@ -78,7 +78,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('Splash screen routes directly to home when onboarding is done', (
+  testWidgets('Home dashboard renders all sections and interactive controls', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -88,20 +88,48 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text(AppConstants.appName), findsOneWidget);
-    expect(find.text('Welcome to ${AppConstants.appName}'), findsOneWidget);
-    expect(find.text(AppConstants.packageName), findsOneWidget);
-    expect(find.text('Brand Palette'), findsOneWidget);
-    expect(find.byIcon(Icons.dark_mode_rounded), findsOneWidget);
+    // Welcome, progress, shortcuts, categories, featured topics, daily tips
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.text('Learning Progress'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('Quiz Shortcut'), findsOneWidget);
+    expect(find.text('Reference'), findsOneWidget);
+    expect(find.text('Learning Categories'), findsOneWidget);
+    expect(find.text('Featured Topics'), findsOneWidget);
+    expect(find.text('Daily Tips'), findsOneWidget);
 
+    // Mark first featured topic complete via Continue button
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark as Complete'), findsOneWidget);
+    await tester.tap(find.text('Mark as Complete'));
+    await tester.pumpAndSettle();
+    expect(find.text('25%'), findsOneWidget);
+
+    // Filter topics with search bar
+    await tester.enterText(find.byType(TextField), 'Lateral');
+    await tester.pumpAndSettle();
+    expect(find.text('1 available'), findsOneWidget);
+    expect(find.text('Lateral Reading for Fast Fact-Checks'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 available'), findsOneWidget);
+
+    // Cycle daily tip
+    final Finder nextTipFinder = find.text('Next tip');
+    await tester.ensureVisible(nextTipFinder);
+    await tester.tap(nextTipFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('Daily Tip · Find'), findsOneWidget);
+
+    // Theme toggle
+    expect(find.byIcon(Icons.dark_mode_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.dark_mode_rounded));
     await tester.pumpAndSettle();
-
     expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
   });
 
-  testWidgets('Sourceva home screen adapts layout on tablet width', (
+  testWidgets('Home dashboard adapts layout on tablet width', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(900, 1200);
@@ -116,8 +144,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Architecture & Theme'), findsOneWidget);
-    expect(find.text('Responsive Layout'), findsOneWidget);
+    expect(find.text('Learning Categories'), findsOneWidget);
+    expect(find.text('Featured Topics'), findsOneWidget);
+    expect(find.text('Daily Tips'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
