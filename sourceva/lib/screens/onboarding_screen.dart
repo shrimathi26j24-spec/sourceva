@@ -9,7 +9,7 @@ import '../utils/responsive.dart';
 import '../widgets/onboarding_page_content.dart';
 import '../widgets/page_indicator.dart';
 import '../widgets/sourceva_logo.dart';
-import 'home_screen.dart';
+import 'main_shell_screen.dart';
 
 /// Three-step onboarding flow explaining public information sources,
 /// source reliability, and knowledge testing.
@@ -85,9 +85,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: AppTheme.animationMedium,
-        pageBuilder: (context, animation, secondaryAnimation) => HomeScreen(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            MainShellScreen(
           isDarkMode: widget.isDarkMode,
           onToggleTheme: widget.onToggleTheme,
+          onCompleteOnboarding: widget.onCompleteOnboarding,
         ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(

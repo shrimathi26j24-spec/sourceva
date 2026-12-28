@@ -5,7 +5,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_constants.dart';
 import '../utils/app_theme.dart';
 import '../widgets/sourceva_logo.dart';
-import 'home_screen.dart';
+import 'main_shell_screen.dart';
 import 'onboarding_screen.dart';
 
 /// Animated launch screen displaying the Sourceva logo, wordmark, and tagline,
@@ -161,9 +161,10 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     final Widget destination = completed
-        ? HomeScreen(
+        ? MainShellScreen(
             isDarkMode: widget.isDarkMode,
             onToggleTheme: widget.onToggleTheme,
+            onCompleteOnboarding: widget.onCompleteOnboarding,
           )
         : OnboardingScreen(
             isDarkMode: widget.isDarkMode,

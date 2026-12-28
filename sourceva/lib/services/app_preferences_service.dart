@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database_service.dart';
 
-/// Stores lightweight app flags and learning progress in SQLite.
+/// Stores lightweight app flags, learning progress, quiz stats, and bookmarks in SQLite.
 class AppPreferencesService {
   AppPreferencesService._();
 
@@ -13,6 +13,10 @@ class AppPreferencesService {
 
   static const String _onboardingCompletedKey = 'onboarding_completed';
   static const String _completedTopicsKey = 'completed_topic_ids';
+  static const String _bookmarkedRefsKey = 'bookmarked_reference_ids';
+  static const String _bestQuizScoreKey = 'best_quiz_score';
+  static const String _quizzesCompletedKey = 'quizzes_completed';
+  static const String _lastTabIndexKey = 'last_tab_index';
 
   Future<bool> hasCompletedOnboarding() async {
     final String? value = await _readValue(_onboardingCompletedKey);
@@ -24,7 +28,57 @@ class AppPreferencesService {
   }
 
   Future<Set<String>> getCompletedTopicIds() async {
-    final String? raw = await _readValue(_completedTopicsKey);
+    return _readStringSet(_completedTopicsKey);
+  }
+
+  Future<void> setCompletedTopicIds(Set<String> ids) async {
+    await _writeStringSet(_completedTopicsKey, ids);
+  }
+
+  Future<Set<String>> getBookmarkedReferenceIds() async {
+    return _readStringSet(_bookmarkedRefsKey);
+  }
+
+  Future<void> setBookmarkedReferenceIds(Set<String> ids) async {
+    await _writeStringSet(_bookmarkedRefsKey, ids);
+  }
+
+  Future<int> getBestQuizScore() async {
+    final String? raw = await _readValue(_bestQuizScoreKey);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> setBestQuizScore(int score) async {
+    await _writeValue(_bestQuizScoreKey, score.toString());
+  }
+
+  Future<int> getQuizzesCompleted() async {
+    final String? raw = await _readValue(_quizzesCompletedKey);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> setQuizzesCompleted(int count) async {
+    await _writeValue(_quizzesCompletedKey, count.toString());
+  }
+
+  Future<int> getLastTabIndex() async {
+    final String? raw = await _readValue(_lastTabIndexKey);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> setLastTabIndex(int index) async {
+    await _writeValue(_lastTabIndexKey, index.toString());
+  }
+
+  Future<void> clearLearningProgress() async {
+    await _writeStringSet(_completedTopicsKey, <String>{});
+    await _writeStringSet(_bookmarkedRefsKey, <String>{});
+    await _writeValue(_bestQuizScoreKey, '0');
+    await _writeValue(_quizzesCompletedKey, '0');
+  }
+
+  Future<Set<String>> _readStringSet(String key) async {
+    final String? raw = await _readValue(key);
     if (raw == null || raw.isEmpty) {
       return <String>{};
     }
@@ -39,8 +93,8 @@ class AppPreferencesService {
     }
   }
 
-  Future<void> setCompletedTopicIds(Set<String> ids) async {
-    await _writeValue(_completedTopicsKey, jsonEncode(ids.toList()..sort()));
+  Future<void> _writeStringSet(String key, Set<String> ids) async {
+    await _writeValue(key, jsonEncode(ids.toList()..sort()));
   }
 
   Future<String?> _readValue(String key) async {

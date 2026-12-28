@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/dashboard_data.dart';
 import '../models/dashboard_models.dart';
-import '../services/app_preferences_service.dart';
+import '../services/progress_controller.dart';
 import '../utils/app_constants.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
@@ -23,10 +23,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.isDarkMode,
     required this.onToggleTheme,
+    this.progress,
+    this.onNavigateToTab,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
+  final ProgressController? progress;
+  final ValueChanged<int>? onNavigateToTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -34,42 +38,44 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  late final ProgressController _progress;
+  late final bool _ownsProgress;
 
   String _searchQuery = '';
   String? _selectedCategoryId;
   int _dailyTipIndex = 0;
-  Set<String> _completedTopicIds = <String>{};
 
   @override
   void initState() {
     super.initState();
-    _loadProgress();
+    _ownsProgress = widget.progress == null;
+    _progress = widget.progress ?? ProgressController();
+    _progress.addListener(_onProgressChanged);
+    if (_ownsProgress) {
+      _progress.load();
+    }
   }
 
   @override
   void dispose() {
+    _progress.removeListener(_onProgressChanged);
+    if (_ownsProgress) {
+      _progress.dispose();
+    }
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadProgress() async {
-    final Set<String> saved =
-        await AppPreferencesService.instance.getCompletedTopicIds();
-    if (!mounted || saved.isEmpty) {
-      return;
+  void _onProgressChanged() {
+    if (mounted) {
+      setState(() {});
     }
-    setState(() => _completedTopicIds = saved);
   }
 
+  Set<String> get _completedTopicIds => _progress.completedTopicIds;
+
   Future<void> _toggleTopicCompletion(String topicId) async {
-    final Set<String> updated = Set<String>.from(_completedTopicIds);
-    if (updated.contains(topicId)) {
-      updated.remove(topicId);
-    } else {
-      updated.add(topicId);
-    }
-    setState(() => _completedTopicIds = updated);
-    await AppPreferencesService.instance.setCompletedTopicIds(updated);
+    await _progress.toggleTopicCompletion(topicId);
   }
 
   void _clearSearch() {
@@ -285,6 +291,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openQuizShortcut() {
+    if (widget.onNavigateToTab != null) {
+      widget.onNavigateToTab!(2);
+      return;
+    }
     _showShortcutSheet(
       icon: Icons.quiz_rounded,
       title: 'Quick Knowledge Quiz',
@@ -300,6 +310,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openReferenceShortcut() {
+    if (widget.onNavigateToTab != null) {
+      widget.onNavigateToTab!(3);
+      return;
+    }
     _showShortcutSheet(
       icon: Icons.menu_book_rounded,
       title: 'Reference Guide',
