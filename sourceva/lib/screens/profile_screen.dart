@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/learning_topics_data.dart';
+import '../data/reference_data.dart';
 import '../models/learning_topic.dart';
 import '../models/quiz_attempt.dart';
+import '../services/link_launcher_service.dart';
 import '../services/progress_controller.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_constants.dart';
@@ -111,6 +113,13 @@ class ProfileScreen extends StatelessWidget {
         final List<LearningTopic> bookmarkedTopics = allTopics
             .where((t) => progress.isTopicBookmarked(t.id))
             .toList();
+        final List<OfficialLink> savedLinks = ReferenceData.officialLinks
+            .where((l) => progress.isReferenceBookmarked(l.id))
+            .toList();
+        final List<DefinitionItem> savedDefinitions = ReferenceData.definitions
+            .where((d) => progress.isReferenceBookmarked('def:${d.term}'))
+            .toList();
+        final int totalSavedRefs = savedLinks.length + savedDefinitions.length;
         final List<LearningTopic> completedTopics = allTopics
             .where((t) => progress.isTopicCompleted(t.id))
             .toList();
@@ -304,8 +313,17 @@ class ProfileScreen extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  trailing:
-                                      const Icon(Icons.chevron_right_rounded),
+                                  trailing: IconButton(
+                                    tooltip: 'Remove topic bookmark',
+                                    icon: Icon(
+                                      Icons.bookmark_remove_rounded,
+                                      color: colorScheme.primary,
+                                    ),
+                                    onPressed: () => progress
+                                        .toggleTopicBookmark(
+                                          bookmarkedTopics[i].id,
+                                        ),
+                                  ),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => TopicDetailScreen(
@@ -313,6 +331,92 @@ class ProfileScreen extends StatelessWidget {
                                         progress: progress,
                                       ),
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+
+                      // Saved References (official links & definitions)
+                      Text(
+                        'Saved References ($totalSavedRefs)',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      if (totalSavedRefs == 0)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              'No saved references yet. Bookmark official links or definitions in the References tab.',
+                              style: textTheme.bodyMedium,
+                            ),
+                          ),
+                        )
+                      else
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < savedLinks.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                ListTile(
+                                  leading: Icon(
+                                    Icons.open_in_new_rounded,
+                                    color: colorScheme.primary,
+                                  ),
+                                  title: Text(savedLinks[i].name),
+                                  subtitle: Text(
+                                    savedLinks[i].organization,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Remove saved reference',
+                                    icon: Icon(
+                                      Icons.bookmark_remove_rounded,
+                                      color: colorScheme.primary,
+                                    ),
+                                    onPressed: () => progress
+                                        .toggleReferenceBookmark(
+                                          savedLinks[i].id,
+                                        ),
+                                  ),
+                                  onTap: () =>
+                                      LinkLauncherService.openOfficialUrl(
+                                        context,
+                                        savedLinks[i].url,
+                                      ),
+                                ),
+                              ],
+                              for (int i = 0;
+                                  i < savedDefinitions.length;
+                                  i++) ...[
+                                if (savedLinks.isNotEmpty || i > 0)
+                                  const Divider(),
+                                ListTile(
+                                  leading: Icon(
+                                    Icons.menu_book_rounded,
+                                    color: colorScheme.primary,
+                                  ),
+                                  title: Text(savedDefinitions[i].term),
+                                  subtitle: Text(
+                                    savedDefinitions[i].definition,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Remove saved definition',
+                                    icon: Icon(
+                                      Icons.bookmark_remove_rounded,
+                                      color: colorScheme.primary,
+                                    ),
+                                    onPressed: () => progress
+                                        .toggleReferenceBookmark(
+                                          'def:${savedDefinitions[i].term}',
+                                        ),
                                   ),
                                 ),
                               ],

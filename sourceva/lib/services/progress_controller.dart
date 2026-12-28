@@ -15,6 +15,7 @@ class ProgressController extends ChangeNotifier {
   String _userName = AppConstants.defaultUserName;
   Set<String> _completedTopicIds = <String>{};
   Set<String> _bookmarkedTopicIds = <String>{};
+  Set<String> _bookmarkedReferenceIds = <String>{};
   Set<String> _checkedVerificationSteps = <String>{};
   List<QuizAttempt> _quizAttempts = <QuizAttempt>[];
   bool _isLoaded = false;
@@ -22,6 +23,8 @@ class ProgressController extends ChangeNotifier {
   String get userName => _userName;
   Set<String> get completedTopicIds => Set<String>.unmodifiable(_completedTopicIds);
   Set<String> get bookmarkedTopicIds => Set<String>.unmodifiable(_bookmarkedTopicIds);
+  Set<String> get bookmarkedReferenceIds =>
+      Set<String>.unmodifiable(_bookmarkedReferenceIds);
   Set<String> get checkedVerificationSteps =>
       Set<String>.unmodifiable(_checkedVerificationSteps);
   List<QuizAttempt> get quizAttempts => List<QuizAttempt>.unmodifiable(_quizAttempts);
@@ -57,6 +60,9 @@ class ProgressController extends ChangeNotifier {
 
   bool isTopicBookmarked(String topicId) => _bookmarkedTopicIds.contains(topicId);
 
+  bool isReferenceBookmarked(String refId) =>
+      _bookmarkedReferenceIds.contains(refId);
+
   bool isVerificationStepChecked(String stepId) =>
       _checkedVerificationSteps.contains(stepId);
 
@@ -68,6 +74,7 @@ class ProgressController extends ChangeNotifier {
       _preferences.getUserName(),
       _preferences.getTopicProgress(),
       _preferences.getCheckedVerificationSteps(),
+      _preferences.getBookmarkedReferenceIds(),
       _preferences.getQuizAttempts(),
     ]);
 
@@ -77,7 +84,8 @@ class ProgressController extends ChangeNotifier {
     _completedTopicIds = topicProgress.completed;
     _bookmarkedTopicIds = topicProgress.bookmarked;
     _checkedVerificationSteps = results[2] as Set<String>;
-    _quizAttempts = results[3] as List<QuizAttempt>;
+    _bookmarkedReferenceIds = results[3] as Set<String>;
+    _quizAttempts = results[4] as List<QuizAttempt>;
     _isLoaded = true;
     notifyListeners();
   }
@@ -120,6 +128,16 @@ class ProgressController extends ChangeNotifier {
     );
   }
 
+  Future<void> toggleReferenceBookmark(String refId) async {
+    final Set<String> updated = Set<String>.from(_bookmarkedReferenceIds);
+    if (!updated.remove(refId)) {
+      updated.add(refId);
+    }
+    _bookmarkedReferenceIds = updated;
+    notifyListeners();
+    await _preferences.setBookmarkedReferenceIds(updated);
+  }
+
   Future<void> toggleVerificationStep(String stepId) async {
     final Set<String> updated = Set<String>.from(_checkedVerificationSteps);
     if (!updated.remove(stepId)) {
@@ -158,6 +176,7 @@ class ProgressController extends ChangeNotifier {
   Future<void> resetAllProgress() async {
     _completedTopicIds = <String>{};
     _bookmarkedTopicIds = <String>{};
+    _bookmarkedReferenceIds = <String>{};
     _checkedVerificationSteps = <String>{};
     _quizAttempts = <QuizAttempt>[];
     notifyListeners();

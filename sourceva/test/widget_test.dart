@@ -253,4 +253,52 @@ void main() {
     expect(find.text('Verified Official Reference Links'), findsOneWidget);
     expect(find.text('National Portal of India'), findsOneWidget);
   });
+
+  testWidgets('Reference bookmarking syncs with Profile and can be removed',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      SourcevaApp(checkOnboardingCompleted: () async => true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('References'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Bookmark the first official government link
+    final Finder bookmarkBtn = find.byTooltip('Bookmark reference').first;
+    await tester.ensureVisible(bookmarkBtn);
+    await tester.tap(bookmarkBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved (1)'), findsOneWidget);
+
+    // Filter References to Saved only
+    final Finder savedChip = find.text('Saved (1)');
+    await tester.ensureVisible(savedChip);
+    await tester.pumpAndSettle();
+    await tester.tap(savedChip);
+    await tester.pumpAndSettle();
+    expect(find.text('National Portal of India'), findsOneWidget);
+
+    // Check Profile -> Saved References (1), then remove it
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Saved References (1)'), findsOneWidget);
+    expect(find.text('National Portal of India'), findsOneWidget);
+
+    final Finder removeBtn = find.byTooltip('Remove saved reference');
+    await tester.ensureVisible(removeBtn);
+    await tester.tap(removeBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved References (0)'), findsOneWidget);
+  });
 }

@@ -17,6 +17,7 @@ class AppPreferencesService {
   static const String _onboardingCompletedKey = 'onboarding_completed';
   static const String _userNameKey = 'user_display_name';
   static const String _verificationChecklistKey = 'verification_checklist_ids';
+  static const String _bookmarkedReferencesKey = 'bookmarked_reference_ids';
 
   Future<bool> hasCompletedOnboarding() async {
     final String? value = await _readPreference(_onboardingCompletedKey);
@@ -63,6 +64,29 @@ class AppPreferencesService {
     await _writePreference(
       _verificationChecklistKey,
       jsonEncode(stepIds.toList()..sort()),
+    );
+  }
+
+  Future<Set<String>> getBookmarkedReferenceIds() async {
+    final String? raw = await _readPreference(_bookmarkedReferencesKey);
+    if (raw == null || raw.isEmpty) {
+      return <String>{};
+    }
+    try {
+      final Object? decoded = jsonDecode(raw);
+      if (decoded is List<dynamic>) {
+        return decoded.whereType<String>().toSet();
+      }
+      return <String>{};
+    } on FormatException {
+      return <String>{};
+    }
+  }
+
+  Future<void> setBookmarkedReferenceIds(Set<String> refIds) async {
+    await _writePreference(
+      _bookmarkedReferencesKey,
+      jsonEncode(refIds.toList()..sort()),
     );
   }
 
@@ -171,6 +195,7 @@ class AppPreferencesService {
       await db.delete(DatabaseService.topicProgressTable);
       await db.delete(DatabaseService.quizAttemptsTable);
       await _writePreference(_verificationChecklistKey, '[]');
+      await _writePreference(_bookmarkedReferencesKey, '[]');
     } on MissingPluginException {
       // Ignore in environments without SQLite platform channels.
     } on DatabaseException {
