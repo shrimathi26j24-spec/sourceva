@@ -17,12 +17,14 @@ class SplashScreen extends StatefulWidget {
     required this.onToggleTheme,
     this.duration = const Duration(milliseconds: 2400),
     this.checkOnboardingCompleted,
+    this.onCompleteOnboarding,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final Duration duration;
   final Future<bool> Function()? checkOnboardingCompleted;
+  final Future<void> Function()? onCompleteOnboarding;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -166,6 +168,7 @@ class _SplashScreenState extends State<SplashScreen>
         : OnboardingScreen(
             isDarkMode: widget.isDarkMode,
             onToggleTheme: widget.onToggleTheme,
+            onCompleteOnboarding: widget.onCompleteOnboarding,
           );
 
     Navigator.of(context).pushReplacement(

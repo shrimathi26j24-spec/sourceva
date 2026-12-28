@@ -1,16 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/onboarding_data.dart';
+import '../models/onboarding_item.dart';
 import '../services/app_preferences_service.dart';
-import '../utils/app_colors.dart';
 import '../utils/app_constants.dart';
 import '../utils/app_theme.dart';
 import '../utils/responsive.dart';
-import '../widgets/animated_entrance.dart';
+import '../widgets/onboarding_page_content.dart';
+import '../widgets/page_indicator.dart';
 import '../widgets/sourceva_logo.dart';
 import 'home_screen.dart';
 
-/// Initial onboarding destination shown to first-time users after the splash screen.
-class OnboardingScreen extends StatelessWidget {
+/// Three-step onboarding flow explaining public information sources,
+/// source reliability, and knowledge testing.
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
     required this.isDarkMode,
@@ -22,13 +25,60 @@ class OnboardingScreen extends StatelessWidget {
   final VoidCallback onToggleTheme;
   final Future<void> Function()? onCompleteOnboarding;
 
-  Future<void> _continueToHome(BuildContext context) async {
-    if (onCompleteOnboarding != null) {
-      await onCompleteOnboarding!();
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _pageController = PageController();
+  final List<OnboardingItem> _items = OnboardingData.items;
+
+  int _currentPage = 0;
+  bool _isCompleting = false;
+
+  bool get _isLastPage => _currentPage == _items.length - 1;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _goToPage(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: AppTheme.animationMedium,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _handleNext() {
+    if (_isLastPage) {
+      _completeAndNavigate();
     } else {
-      await AppPreferencesService.instance.setOnboardingCompleted(true);
+      _goToPage(_currentPage + 1);
     }
-    if (!context.mounted) {
+  }
+
+  Future<void> _completeAndNavigate() async {
+    if (_isCompleting) {
+      return;
+    }
+    setState(() => _isCompleting = true);
+
+    try {
+      if (widget.onCompleteOnboarding != null) {
+        await widget.onCompleteOnboarding!();
+      } else {
+        await AppPreferencesService.instance.setOnboardingCompleted(true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCompleting = false);
+      }
+    }
+
+    if (!mounted) {
       return;
     }
 
@@ -36,8 +86,8 @@ class OnboardingScreen extends StatelessWidget {
       PageRouteBuilder<void>(
         transitionDuration: AppTheme.animationMedium,
         pageBuilder: (context, animation, secondaryAnimation) => HomeScreen(
-          isDarkMode: isDarkMode,
-          onToggleTheme: onToggleTheme,
+          isDarkMode: widget.isDarkMode,
+          onToggleTheme: widget.onToggleTheme,
         ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
@@ -59,99 +109,111 @@ class OnboardingScreen extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            return ResponsiveContainer(
-              maxWidth: 540,
-              child: Padding(
-                padding: Responsive.pagePadding(constraints.maxWidth),
-                child: Column(
+        child: ResponsiveContainer(
+          maxWidth: 680,
+          child: Column(
+            children: [
+              // Top header with compact brand mark and Skip button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+                child: Row(
                   children: [
-                    const Spacer(),
-                    const AnimatedEntrance(
-                      child: SourcevaLogo(size: 96),
-                    ),
-                    const SizedBox(height: 28),
-                    AnimatedEntrance(
-                      delay: const Duration(milliseconds: 90),
-                      child: Text(
-                        AppConstants.appNameUpper,
-                        style: textTheme.headlineMedium?.copyWith(
-                          letterSpacing: 3.2,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    AnimatedEntrance(
-                      delay: const Duration(milliseconds: 160),
-                      child: Text(
-                        AppConstants.appTagline,
-                        textAlign: TextAlign.center,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    AnimatedEntrance(
-                      delay: const Duration(milliseconds: 220),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainer,
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.radiusLarge),
-                          border: Border.all(color: colorScheme.outlineVariant),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AppColors.darkGreen,
-                                borderRadius: BorderRadius.circular(13),
-                              ),
-                              child: const Icon(
-                                Icons.verified_user_rounded,
-                                color: AppColors.lightGreen,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Text(
-                                'Explore reliable information, verify sources clearly, and build lasting understanding.',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                    const SourcevaLogo(size: 36, showSurface: false),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppConstants.appNameUpper,
+                      style: textTheme.titleSmall?.copyWith(
+                        letterSpacing: 2.2,
+                        fontWeight: FontWeight.w800,
+                        color: colorScheme.primary,
                       ),
                     ),
                     const Spacer(),
-                    AnimatedEntrance(
-                      delay: const Duration(milliseconds: 280),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () => _continueToHome(context),
-                          icon: const Icon(Icons.arrow_forward_rounded),
-                          label: const Text('Get Started'),
+                    AnimatedOpacity(
+                      opacity: _isLastPage ? 0.0 : 1.0,
+                      duration: AppTheme.animationFast,
+                      child: IgnorePointer(
+                        ignoring: _isLastPage || _isCompleting,
+                        child: TextButton(
+                          onPressed: _completeAndNavigate,
+                          child: const Text('Skip'),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
                   ],
                 ),
               ),
-            );
-          },
+
+              // Swipeable onboarding pages
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: _items.length,
+                  physics: const BouncingScrollPhysics(),
+                  onPageChanged: (int index) {
+                    setState(() => _currentPage = index);
+                  },
+                  itemBuilder: (BuildContext context, int index) {
+                    return OnboardingPageContent(
+                      item: _items[index],
+                      isActive: index == _currentPage,
+                    );
+                  },
+                ),
+              ),
+
+              // Bottom page indicator and Next / Get Started action
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                child: Row(
+                  children: [
+                    PageIndicator(
+                      count: _items.length,
+                      currentIndex: _currentPage,
+                      onDotTap: _isCompleting ? null : _goToPage,
+                    ),
+                    const Spacer(),
+                    AnimatedSwitcher(
+                      duration: AppTheme.animationFast,
+                      transitionBuilder: (
+                        Widget child,
+                        Animation<double> animation,
+                      ) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0.08, 0),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: _isLastPage
+                          ? FilledButton.icon(
+                              key: const ValueKey<String>('get_started'),
+                              onPressed:
+                                  _isCompleting ? null : _completeAndNavigate,
+                              icon: const Icon(Icons.check_rounded, size: 18),
+                              label: const Text('Get Started'),
+                            )
+                          : FilledButton.icon(
+                              key: const ValueKey<String>('next'),
+                              onPressed: _isCompleting ? null : _handleNext,
+                              iconAlignment: IconAlignment.end,
+                              icon: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Next'),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -13,9 +13,11 @@ class SourcevaApp extends StatefulWidget {
   const SourcevaApp({
     super.key,
     this.checkOnboardingCompleted,
+    this.onCompleteOnboarding,
   });
 
   final Future<bool> Function()? checkOnboardingCompleted;
+  final Future<void> Function()? onCompleteOnboarding;
 
   @override
   State<SourcevaApp> createState() => _SourcevaAppState();
@@ -45,6 +47,7 @@ class _SourcevaAppState extends State<SourcevaApp> {
         isDarkMode: _themeMode == ThemeMode.dark,
         onToggleTheme: _toggleTheme,
         checkOnboardingCompleted: widget.checkOnboardingCompleted,
+        onCompleteOnboarding: widget.onCompleteOnboarding,
       ),
     );
   }
