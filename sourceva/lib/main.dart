@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'utils/app_constants.dart';
 import 'utils/app_theme.dart';
 
@@ -10,7 +10,12 @@ void main() {
 }
 
 class SourcevaApp extends StatefulWidget {
-  const SourcevaApp({super.key});
+  const SourcevaApp({
+    super.key,
+    this.checkOnboardingCompleted,
+  });
+
+  final Future<bool> Function()? checkOnboardingCompleted;
 
   @override
   State<SourcevaApp> createState() => _SourcevaAppState();
@@ -36,9 +41,10 @@ class _SourcevaAppState extends State<SourcevaApp> {
       themeMode: _themeMode,
       themeAnimationDuration: AppTheme.animationMedium,
       themeAnimationCurve: Curves.easeInOutCubic,
-      home: HomeScreen(
+      home: SplashScreen(
         isDarkMode: _themeMode == ThemeMode.dark,
         onToggleTheme: _toggleTheme,
+        checkOnboardingCompleted: widget.checkOnboardingCompleted,
       ),
     );
   }

@@ -2,15 +2,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:sourceva/main.dart';
+import 'package:sourceva/screens/home_screen.dart';
+import 'package:sourceva/screens/onboarding_screen.dart';
 import 'package:sourceva/utils/app_constants.dart';
+import 'package:sourceva/widgets/sourceva_logo.dart';
 
 void main() {
-  testWidgets('Sourceva home screen renders theme showcase and toggles mode', (
+  testWidgets('Splash screen shows branding and routes to onboarding', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const SourcevaApp());
+    await tester.pumpWidget(
+      SourcevaApp(
+        checkOnboardingCompleted: () async => false,
+      ),
+    );
+
+    // Mid-animation splash checks
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(find.byType(SourcevaLogo), findsOneWidget);
+    expect(find.text(AppConstants.appNameUpper), findsOneWidget);
+    expect(find.text(AppConstants.appTagline), findsOneWidget);
+
+    // Finish splash animation and route transition
+    await tester.pumpAndSettle();
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+
+    // Continue from onboarding to home
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('Splash screen routes directly to home when onboarding is done', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      SourcevaApp(
+        checkOnboardingCompleted: () async => true,
+      ),
+    );
     await tester.pumpAndSettle();
 
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text(AppConstants.appName), findsOneWidget);
     expect(find.text('Welcome to ${AppConstants.appName}'), findsOneWidget);
     expect(find.text(AppConstants.packageName), findsOneWidget);
@@ -31,7 +65,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const SourcevaApp());
+    await tester.pumpWidget(
+      SourcevaApp(
+        checkOnboardingCompleted: () async => true,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Architecture & Theme'), findsOneWidget);

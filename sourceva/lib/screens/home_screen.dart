@@ -22,6 +22,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final bool effectiveDarkMode = colorScheme.brightness == Brightness.dark;
 
     final List<_OverviewItem> items = const [
       _OverviewItem(
@@ -84,7 +85,9 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton.filledTonal(
-              tooltip: isDarkMode ? 'Switch to light theme' : 'Switch to dark theme',
+              tooltip: effectiveDarkMode
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme',
               onPressed: onToggleTheme,
               icon: AnimatedSwitcher(
                 duration: AppTheme.animationFast,
@@ -95,8 +98,10 @@ class HomeScreen extends StatelessWidget {
                   );
                 },
                 child: Icon(
-                  isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  key: ValueKey<bool>(isDarkMode),
+                  effectiveDarkMode
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                  key: ValueKey<bool>(effectiveDarkMode),
                 ),
               ),
             ),

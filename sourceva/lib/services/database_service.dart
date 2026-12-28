@@ -10,6 +10,8 @@ class DatabaseService {
   static final DatabaseService instance = DatabaseService._();
   Database? _database;
 
+  static const String preferencesTable = 'app_preferences';
+
   Future<Database> get database async {
     if (_database != null) {
       return _database!;
@@ -26,11 +28,21 @@ class DatabaseService {
       dbPath,
       version: AppConstants.databaseVersion,
       onCreate: _onCreate,
+      onOpen: _ensureTables,
     );
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    // Define tables here as data models are added.
+    await _ensureTables(db);
+  }
+
+  Future<void> _ensureTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $preferencesTable (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> close() async {
